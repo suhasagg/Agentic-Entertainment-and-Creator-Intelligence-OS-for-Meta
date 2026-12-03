@@ -6,7 +6,7 @@ from langgraph.types import Command
 from .models import Brief, Plan
 from .agents.registry import DOMAINS
 from .agents.domains import execute_domain, evaluate_domain
-from .agents.model import structured, configured
+from .agents.model import structured, configured, model_label
 
 class State(TypedDict,total=False):
     brief: dict
@@ -20,6 +20,7 @@ class State(TypedDict,total=False):
     selected: list[str]
     trace: list[str]
     provider: str
+    director_model: str|None
     review_required: bool
 
 DIRECTIVES = {
@@ -74,7 +75,7 @@ def compose(s):
          "direction":s["direction"],"specialists":s["craft"],"continuity":s.get("memory","")[:3500],
          "repair":s.get("issues",[])})
     return {"plan":output or default,"provider":"configured_llm" if output else ("local_rules_after_provider_error" if configured() else "local_rules"),
-            "trace":s["trace"]+["director/synthesis"]}
+            "director_model":model_label() if output else None,"trace":s["trace"]+["director/synthesis"]}
 
 def evaluate(s):
     b,p=Brief.model_validate(s["brief"]),Plan.model_validate(s["plan"])
@@ -122,4 +123,4 @@ def generate(brief,memory=""):
     if s["issues"]:
         # Fail closed on unresolved model/structural findings. Never mark this output approved.
         raise ValueError("Quality gate failed: "+"; ".join(s["issues"])[:800])
-    return {k:s[k] for k in ("plan","provider","trace","craft","assessments","review_required","attempts")}
+    return {k:s[k] for k in ("plan","provider","trace","craft","assessments","review_required","attempts","director_model")}

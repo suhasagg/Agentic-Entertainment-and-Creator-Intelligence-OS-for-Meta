@@ -19,7 +19,7 @@ d.append(node("h3","Agent execution trace"),node("pre",p.result.trace.join(" →
 const a=node("div",undefined,"actions");a.append(button("Render preview",async()=>{await json("/projects/"+p.id+"/render","POST");await loadCurrent()}));
 if(p.render_ready){a.append(button("Load private video",async()=>{const res=await api("/projects/"+p.id+"/video");if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(await res.blob());$("video").src=videoURL}));a.append(button("Approve revision",async()=>{await json("/projects/"+p.id+"/review","POST");if(!confirm("I reviewed this rendered revision and confirm rights, consent and distribution."))return;await json("/projects/"+p.id+"/approve","POST",{revision:p.revision,confirm_rights:true,confirm_distribution:true});await loadCurrent()}))}
 if(p.approved)for(const platform of ["facebook","instagram"])a.append(button("Publish "+platform,async()=>{if(!confirm("Publish this approved video to the configured "+platform+" account?"))return;const r=await json("/projects/"+p.id+"/publish","POST",{platform,revision:p.revision,confirm:true});alert(JSON.stringify(r))}));
-d.append(a);const v=node("video");v.id="video";v.controls=true;d.append(v);$("socialPanel").hidden=false;await social();configureJobs(p)}
+d.append(a);const v=node("video");v.id="video";v.controls=true;d.append(v);$("socialPanel").hidden=false;await social();configureJobs(p);setupMuse(p)}
 async function social(){const s=await json("/projects/"+current.id+"/social");$("poll").replaceChildren(node("h3","Vote on alternate endings"));current.result.plan.alternatives.forEach((v,i)=>$("poll").append(button(v+" ("+(s.votes.find(x=>x.option===i)?.count||0)+")",async()=>{await json("/projects/"+current.id+"/vote","POST",{option:i});await social()})));$("comments").replaceChildren(...s.comments.map(c=>node("p",c.user+": "+c.text)))}
 $("refresh").onclick=()=>work(refresh,$("refresh"));$("brief").onsubmit=e=>{e.preventDefault();work(async()=>{await show(await json("/projects","POST",await brief()));await refresh()},e.submitter)};
 $("revise").onclick=()=>work(async()=>{if(!current)throw Error("Select a project");if(!$("brief").reportValidity())return;await show(await json("/projects/"+current.id+"/revise","POST",await brief()));await refresh()},$("revise"));
@@ -30,7 +30,7 @@ $("sync").onclick=()=>work(async()=>{const s=await json("/projects/"+current.id+
 $("metrics").onclick=()=>work(async()=>{await json("/projects/"+current.id+"/metrics","POST",{views:+$("views").value,likes:+$("likes").value,shares:+$("shares").value,watch_seconds:+$("watch").value});$("insights").textContent=JSON.stringify(await json("/projects/"+current.id+"/intelligence"),null,2)},$("metrics"));
 
 function configureJobs(p){$("jobsPanel").hidden=false;$("jobActions").replaceChildren();$("jobList").replaceChildren();$("memoryData").textContent="";
- for(const kind of ["image","video","voice","music","render","assemble"]){
+ for(const kind of ["image","muse_image","video","voice","music","render","assemble"]){
   $("jobActions").append(button(kind==="assemble"?"Queue generated-media edit":"Queue "+kind,async()=>{
     if(!confirm("Queue "+kind+" for this revision? Media providers may charge. Only original or licensed content."))return;
     await json("/projects/"+p.id+"/jobs","POST",{kind,scene:Math.max(0,Number($("jobScene").value)-1),revision:p.revision,confirm:true});await refreshJobs(p)
@@ -43,7 +43,17 @@ async function refreshJobs(p){
  for(const j of rows){const el=node("article",undefined,"scene");el.append(node("strong",j.kind+" · "+j.state+" · r"+j.revision),node("p",j.error||j.external||j.id));
  if(j.artifact_ready&&j.revision===p.revision)el.append(button("Download private artifact",async()=>{
   const r=await api("/projects/"+p.id+"/jobs/"+j.id+"/artifact"),url=URL.createObjectURL(await r.blob());
-  const a=node("a");a.href=url;a.download=j.kind+"-"+j.id+({image:".png",video:".mp4",voice:".mp3",music:".mp3"}[j.kind]||"");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+  const a=node("a");a.href=url;a.download=j.kind+"-"+j.id+({image:".png",muse_image:".png",video:".mp4",voice:".mp3",music:".mp3"}[j.kind]||"");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
  }));$("jobList").append(el)}
 }
 $("memory").onclick=()=>work(async()=>{$("memoryData").textContent=JSON.stringify(await json("/projects/"+current.id+"/memory"),null,2)},$("memory"));
+
+async function downloadPrivate(path,name){const res=await api(path),url=URL.createObjectURL(await res.blob());const a=node("a");a.href=url;a.download=name;a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)}
+function setupMuse(p){
+ const panel=$("museActions");panel.replaceChildren();
+ panel.append(button("Muse capabilities",async()=>{$("museResult").textContent=JSON.stringify(await json("/muse/capabilities"),null,2)}));
+ panel.append(button("Draft a remix / next episode",async()=>{const direction=prompt("Original creative direction for next episode");if(!direction||!confirm("Send creative text to configured model?"))return;$("museResult").textContent=JSON.stringify(await json("/projects/"+p.id+"/remix","POST",{revision:p.revision,confirm:true,direction}),null,2)}));
+ if(p.render_ready)panel.append(button("Muse captions (audio)",async()=>{if(!confirm("Send current video audio to Meta for transcription; charges may apply?"))return;const result=await json("/projects/"+p.id+"/muse/transcribe","POST",{revision:p.revision,confirm:true});$("museResult").textContent=result.srt}));
+ if(p.brief.asset_ids.length)panel.append(button("SAM 3.1 segment first asset",async()=>{const concept=prompt("Object to segment, e.g. bicycle");if(!concept||!confirm("Send the authorized image to Meta for segmentation; charges may apply?"))return;const result=await json("/projects/"+p.id+"/muse/segment","POST",{revision:p.revision,confirm:true,asset_id:p.brief.asset_ids[0],concept});$("museResult").textContent=JSON.stringify(result,null,2).slice(0,12000)}));
+ if(p.approved){panel.append(button("Vibes handoff details",async()=>{$("museResult").textContent=JSON.stringify(await json("/projects/"+p.id+"/vibes"),null,2)}));panel.append(button("Download approved Vibes reference",()=>downloadPrivate("/projects/"+p.id+"/vibes/video","creator-vibes-reference.mp4")))}
+}

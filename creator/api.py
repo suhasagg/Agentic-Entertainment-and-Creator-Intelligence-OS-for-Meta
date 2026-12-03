@@ -148,7 +148,8 @@ def render_project(p:str,user:User,expected_revision:int|None=None,use_generated
         if use_generated:
             jobs.init(c)
             for row in c.execute("SELECT kind,scene,artifact FROM creator_jobs WHERE project=? AND revision=? AND state='succeeded' AND artifact IS NOT NULL",(p,rev)):
-                generated.setdefault(row["scene"],{})[row["kind"]]=ROOT/"generated"/row["artifact"]
+                kind="image" if row["kind"]=="muse_image" else row["kind"]
+                generated.setdefault(row["scene"],{})[kind]=ROOT/"generated"/row["artifact"]
     try:
         if use_generated:
             if not generated: raise HTTPException(409,"No generated artifacts available for this revision")
@@ -279,7 +280,7 @@ def job_artifact(p:str,j:str,user:User):
         q=project(c,p,user,True);jobs.init(c)
         row=c.execute("SELECT * FROM creator_jobs WHERE project=? AND id=? AND revision=? AND state='succeeded'",(p,j,q["revision"])).fetchone()
         if not row or not row["artifact"]: raise HTTPException(404,"Artifact unavailable")
-        kind=row["kind"];types={"image":"image/png","video":"video/mp4","voice":"audio/mpeg","music":"audio/mpeg"}
+        kind=row["kind"];types={"muse_image":"image/png","image":"image/png","video":"video/mp4","voice":"audio/mpeg","music":"audio/mpeg"}
         return FileResponse(ROOT/"generated"/row["artifact"],media_type=types[kind])
 
 @app.get("/api/projects/{p}/live-insights/{platform}")
@@ -293,3 +294,71 @@ def live_insights(p:str,platform:str,user:User):
     if not fields or len(fields)>10 or any(not x.replace("_","").isalnum() for x in fields): raise HTTPException(409,"Configure supported insight metrics")
     try: return {"source":"meta_graph_api","data":meta.insight(row["external"],platform,fields)}
     except Exception: raise HTTPException(502,"Meta insights unavailable")
+
+@app.get("/api/muse/capabilities")
+def muse_capabilities(user:User):
+    from . import muse
+    return {"provider":os.getenv("LLM_PROVIDER","generic"),"model_api_key_configured":bool(muse.api_key()),
+        "director":muse.WONDER,"creative":muse.SPARK,"workers":muse.EMBER,
+        "image":muse.IMAGE,"transcribe":muse.TRANSCRIBE,"segmentation":muse.SAM,
+        "media_enabled":os.getenv("MUSE_MEDIA_LIVE")=="1","vibes":"manual_handoff"}
+
+@app.post("/api/projects/{p}/muse/segment")
+def muse_segment(p:str,b:SegmentRequest,user:User):
+    from . import muse
+    if not b.confirm:raise HTTPException(409,"Confirm external processing and possible charge")
+    with db() as c:
+        q=project(c,p,user,True);brief=Brief.model_validate_json(q["brief"]);rights(brief)
+        if q["revision"]!=b.revision or b.asset_id not in brief.asset_ids:raise HTTPException(404,"Current revision asset unavailable")
+        a=c.execute("SELECT path FROM assets WHERE id=? AND owner=?",(b.asset_id,user)).fetchone()
+        if not a:raise HTTPException(404,"Asset unavailable")
+        path=ROOT/"assets"/a["path"]
+    try:result=muse.segment_image(path,b.concept)
+    except Exception:raise HTTPException(502,"Segmentation unavailable; inspect provider before retrying")
+    with db(True) as c:
+        q=project(c,p,user,True)
+        if q["revision"]!=b.revision:raise HTTPException(409,"Revision changed")
+        audit(c,p,user,"muse_segment",{"revision":b.revision,"asset":b.asset_id})
+    return result
+
+@app.post("/api/projects/{p}/muse/transcribe")
+def muse_transcription(p:str,b:MuseRequest,user:User):
+    from . import muse
+    if not b.confirm:raise HTTPException(409,"Confirm external audio processing and possible charge")
+    with db() as c:
+        q=project(c,p,user,True);rights(Brief.model_validate_json(q["brief"]))
+        if q["revision"]!=b.revision or not q["render"]:raise HTTPException(409,"Current render required")
+        path=ROOT/"renders"/q["render"]
+    try:result=muse.transcribe_video(path)
+    except Exception:raise HTTPException(502,"Transcription unavailable; render must contain audio")
+    with db(True) as c:
+        q=project(c,p,user,True)
+        if q["revision"]!=b.revision:raise HTTPException(409,"Revision changed")
+        audit(c,p,user,"muse_transcription",{"revision":b.revision})
+    return result|{"srt":muse.srt(result["turns"])}
+
+@app.post("/api/projects/{p}/remix")
+def remix_plan(p:str,b:RemixRequest,user:User):
+    from .remix import plan_remix
+    if not b.confirm:raise HTTPException(409,"Confirm creative model processing")
+    with db() as c:
+        q=project(c,p,user,True)
+        if q["revision"]!=b.revision:raise HTTPException(409,"Revision changed")
+        rights(Brief.model_validate_json(q["brief"]))
+        plan=load(q["result"])["plan"]
+    return plan_remix(plan,b.direction)
+
+@app.get("/api/projects/{p}/vibes")
+def vibes_handoff(p:str,user:User):
+    from .remix import handoff
+    with db() as c:
+        q=project(c,p,user,True)
+        if q["approved"]!=q["revision"] or not q["render"]:raise HTTPException(409,"Approved render required")
+        return handoff(q)
+
+@app.get("/api/projects/{p}/vibes/video")
+def vibes_video(p:str,user:User):
+    with db() as c:
+        q=project(c,p,user,True)
+        if q["approved"]!=q["revision"] or not q["render"]:raise HTTPException(409,"Approved render required")
+        return FileResponse(ROOT/"renders"/q["render"],media_type="video/mp4",filename="creator-vibes-handoff.mp4",headers={"Cache-Control":"private, no-store"})
