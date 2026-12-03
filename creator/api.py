@@ -27,7 +27,7 @@ def keys():
 def auth(authorization: Annotated[str|None,Header()]=None):
     token=authorization[7:] if authorization and authorization.startswith("Bearer ") else ""
     for user,key in keys().items():
-        if hmac.compare_digest(token,key): return user
+        if hmac.compare_digest(token.encode(),key.encode()): return user
     raise HTTPException(401,"Bearer token required")
 User=Annotated[str,Depends(auth)]
 

@@ -35,20 +35,26 @@ def craft_node(role, instruction):
 
 def fallback(s):
     b = Brief.model_validate(s["brief"])
-    beats = ["Opening hook", "Discovery", "Complication", "Choice", "Turning point", "Confrontation", "Resolution", "Next chapter"]
-    names = ", ".join(b.characters) or "An original protagonist"
+    beats = {
+        "personalized_cinema": ["Meet the hero", "Personal quest", "Discovery", "Difficult choice", "Unexpected ally", "Final challenge", "Aftermath"],
+        "film_studio": ["Establishing shot", "Inciting incident", "Rising tension", "Midpoint", "Reversal", "Climax", "Aftermath"],
+        "social_cinema": ["Meet the ensemble", "Shared mission", "Discovery", "Group decision", "Conflict", "Turning point", "Branching choice"],
+        "reels_universe": ["Cold open", "Reveal", "First obstacle", "Surprise", "Escalation", "Twist", "Cliffhanger"],
+        "nostalgia": ["Memory opening", "Return to the era", "Familiar place", "Rediscovery", "Time capsule", "Reconnection", "Reflection"],
+    }[b.experience.value]
+    names = (", ".join(b.characters) or "An original protagonist")[:100]
     direction = s["direction"]
     scenes = []
     for i in range(b.scenes):
         title = beats[i] if i < b.scenes - 1 else ("Next episode" if b.experience.value == "reels_universe" else "Resolution")
-        scenes.append({"title": title, "action": f"{names}: {title.lower()} in {b.era}. {b.premise[:190]}",
-            "camera": ["Wide establishing shot", "Medium tracking shot", "Close-up", "Slow reveal"][i%4],
+        scenes.append({"title": title, "action": f"{names}: {title.lower()} in {b.era}. {b.premise[:190]}"[:350],
+            "camera": (["Vertical hook close-up", "Vertical tracking shot", "Portrait detail", "Vertical reveal"] if b.experience.value == "reels_universe" else ["Wide establishing shot", "Medium tracking shot", "Close-up", "Slow reveal"])[i%4],
             "audio": ["Original ambient score", "Original rhythmic motif", "Quiet dialogue cue"][i%3],
             "seconds": 3 if b.experience.value == "reels_universe" else 5})
     return Plan(logline=f"{b.title}: {b.premise[:180]}",
         world_bible=f"{b.genre}; {b.era}; cast: {names}; {direction} Preferences: {', '.join(b.preferences)[:250]}"[:1000],
         scenes=scenes, caption=f"{b.title} | AI-assisted original story",
-        alternatives=["Hopeful resolution", "Unexpected discovery"],
+        alternatives=(["The team chooses reconciliation", "The team follows the mystery"] if b.experience.value == "social_cinema" else ["Hopeful resolution", "Unexpected discovery"]),
         continuity_notes=[(b.continuity or s.get("memory") or "Maintain cast, setting and timeline.")[:350]]).model_dump()
 
 def compose(s):
