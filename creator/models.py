@@ -115,3 +115,9 @@ class Metrics(BaseModel):
     likes: int = Field(ge=0)
     shares: int = Field(ge=0)
     watch_seconds: float = Field(ge=0)
+
+class JobRequest(BaseModel):
+    kind: str = Field(pattern="^(render|assemble|image|video|voice|music)$")
+    scene: int = Field(default=0,ge=0,le=7)
+    revision: int = Field(ge=1)
+    confirm: bool

@@ -1,0 +1,64 @@
+# Private reference stack with durable worker and PostgreSQL checkpoint store.
+# Not internet-hardened. Set POSTGRES_PASSWORD and replace sample CREATOR_KEYS.
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server","--appendonly","yes"]
+    volumes: ["redis-data:/data"]
+    healthcheck:
+      test: ["CMD","redis-cli","ping"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  postgres:
+    image: postgres:16-alpine
+    environment:
+      POSTGRES_DB: creator
+      POSTGRES_USER: creator
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:?set POSTGRES_PASSWORD}
+    volumes: ["postgres-data:/var/lib/postgresql/data"]
+    healthcheck:
+      test: ["CMD-SHELL","pg_isready -U creator -d creator"]
+      interval: 5s
+      timeout: 3s
+      retries: 20
+  migrate:
+    build: .
+    env_file: .env
+    environment:
+      CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
+    command: ["python","-m","creator.checkpoints"]
+    depends_on:
+      postgres: {condition: service_healthy}
+  api:
+    build: .
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
+    ports: ["127.0.0.1:8000:8000"]
+    volumes: ["creator-data:/app/data"]
+    depends_on:
+      migrate: {condition: service_completed_successfully}
+      redis: {condition: service_healthy}
+    init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+  worker:
+    build: .
+    env_file: .env
+    environment:
+      REDIS_URL: redis://redis:6379/0
+      CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
+    command: ["rq","worker","--url","redis://redis:6379/0","creator"]
+    volumes: ["creator-data:/app/data"]
+    depends_on:
+      api: {condition: service_started}
+      redis: {condition: service_healthy}
+    init: true
+    cap_drop: ["ALL"]
+    security_opt: ["no-new-privileges:true"]
+volumes:
+  creator-data:
+  postgres-data:
+  redis-data:

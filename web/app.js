@@ -15,11 +15,11 @@ async function loadCurrent(){await show(await json("/projects/"+current.id))}
 async function show(p){current=p;const d=$("detail");d.replaceChildren();if(videoURL){URL.revokeObjectURL(videoURL);videoURL=null}const plan=p.result.plan;
 d.append(node("h2",p.brief.title),node("p","Revision "+p.revision+" • "+p.result.provider+" • "+(p.approved?"approved":"not approved")),node("p",plan.logline),node("h3","World bible"),node("p",plan.world_bible));
 for(const s of plan.scenes){const el=node("article",undefined,"scene");el.append(node("strong",s.title+" · "+s.seconds+"s"),node("p",s.action),node("small",s.camera+" / "+s.audio));d.append(el)}
-d.append(node("h3","Agent execution trace"),node("pre",p.result.trace.join(" → ")));
+d.append(node("h3","Agent execution trace"),node("pre",p.result.trace.join(" → ")));for(const role of p.result.craft||[]){const card=node("article",undefined,"scene");card.append(node("strong",role.role+" · "+(role.provider||"legacy")),node("p",role.summary||role.instruction));for(const x of role.suggestions||[])card.append(node("small",x));d.append(card)}for(const a of p.result.assessments||[]){d.append(node("p",a.role+" · "+(a.score===null?"not evaluated":a.score+"/100")+" · "+a.recommendation))}
 const a=node("div",undefined,"actions");a.append(button("Render preview",async()=>{await json("/projects/"+p.id+"/render","POST");await loadCurrent()}));
 if(p.render_ready){a.append(button("Load private video",async()=>{const res=await api("/projects/"+p.id+"/video");if(videoURL)URL.revokeObjectURL(videoURL);videoURL=URL.createObjectURL(await res.blob());$("video").src=videoURL}));a.append(button("Approve revision",async()=>{if(!confirm("I reviewed this rendered revision and confirm rights, consent and distribution."))return;await json("/projects/"+p.id+"/approve","POST",{revision:p.revision,confirm_rights:true,confirm_distribution:true});await loadCurrent()}))}
 if(p.approved)for(const platform of ["facebook","instagram"])a.append(button("Publish "+platform,async()=>{if(!confirm("Publish this approved video to the configured "+platform+" account?"))return;const r=await json("/projects/"+p.id+"/publish","POST",{platform,revision:p.revision,confirm:true});alert(JSON.stringify(r))}));
-d.append(a);const v=node("video");v.id="video";v.controls=true;d.append(v);$("socialPanel").hidden=false;await social()}
+d.append(a);const v=node("video");v.id="video";v.controls=true;d.append(v);$("socialPanel").hidden=false;await social();configureJobs(p)}
 async function social(){const s=await json("/projects/"+current.id+"/social");$("poll").replaceChildren(node("h3","Vote on alternate endings"));current.result.plan.alternatives.forEach((v,i)=>$("poll").append(button(v+" ("+(s.votes.find(x=>x.option===i)?.count||0)+")",async()=>{await json("/projects/"+current.id+"/vote","POST",{option:i});await social()})));$("comments").replaceChildren(...s.comments.map(c=>node("p",c.user+": "+c.text)))}
 $("refresh").onclick=()=>work(refresh,$("refresh"));$("brief").onsubmit=e=>{e.preventDefault();work(async()=>{await show(await json("/projects","POST",await brief()));await refresh()},e.submitter)};
 $("revise").onclick=()=>work(async()=>{if(!current)throw Error("Select a project");if(!$("brief").reportValidity())return;await show(await json("/projects/"+current.id+"/revise","POST",await brief()));await refresh()},$("revise"));
@@ -28,3 +28,22 @@ $("comment").onclick=()=>work(async()=>{await json("/projects/"+current.id+"/com
 for(const [id,playing] of [["play",true],["pause",false]])$(id).onclick=()=>work(async()=>{const v=$("video");await json("/projects/"+current.id+"/playback","POST",{position:v.currentTime,playing});if(playing)await v.play();else v.pause()},$(id));
 $("sync").onclick=()=>work(async()=>{const s=await json("/projects/"+current.id+"/social");if(!s.playback)return;const v=$("video");v.currentTime=s.playback.position+(s.playback.playing?Math.max(0,s.server_time-s.playback.ts):0);if(s.playback.playing)await v.play();else v.pause();await social()},$("sync"));
 $("metrics").onclick=()=>work(async()=>{await json("/projects/"+current.id+"/metrics","POST",{views:+$("views").value,likes:+$("likes").value,shares:+$("shares").value,watch_seconds:+$("watch").value});$("insights").textContent=JSON.stringify(await json("/projects/"+current.id+"/intelligence"),null,2)},$("metrics"));
+
+function configureJobs(p){$("jobsPanel").hidden=false;$("jobActions").replaceChildren();$("jobList").replaceChildren();$("memoryData").textContent="";
+ for(const kind of ["image","video","voice","music","render","assemble"]){
+  $("jobActions").append(button(kind==="assemble"?"Queue generated-media edit":"Queue "+kind,async()=>{
+    if(!confirm("Queue "+kind+" for this revision? Media providers may charge. Only original or licensed content."))return;
+    await json("/projects/"+p.id+"/jobs","POST",{kind,scene:Math.max(0,Number($("jobScene").value)-1),revision:p.revision,confirm:true});await refreshJobs(p)
+  }))
+ }
+ $("jobActions").append(button("Refresh jobs",()=>refreshJobs(p)));$("jobActions").append(button("Reload project",loadCurrent));
+}
+async function refreshJobs(p){
+ const rows=await json("/projects/"+p.id+"/jobs");$("jobList").replaceChildren();
+ for(const j of rows){const el=node("article",undefined,"scene");el.append(node("strong",j.kind+" · "+j.state+" · r"+j.revision),node("p",j.error||j.external||j.id));
+ if(j.artifact_ready&&j.revision===p.revision)el.append(button("Download private artifact",async()=>{
+  const r=await api("/projects/"+p.id+"/jobs/"+j.id+"/artifact"),url=URL.createObjectURL(await r.blob());
+  const a=node("a");a.href=url;a.download=j.kind+"-"+j.id+({image:".png",video:".mp4",voice:".mp3",music:".mp3"}[j.kind]||"");a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)
+ }));$("jobList").append(el)}
+}
+$("memory").onclick=()=>work(async()=>{$("memoryData").textContent=JSON.stringify(await json("/projects/"+current.id+"/memory"),null,2)},$("memory"));

@@ -42,3 +42,25 @@ def test_metrics():
     p=create();base="/api/projects/"+p
     assert c.post(base+"/metrics",json={"views":100,"likes":10,"shares":5,"watch_seconds":400},headers=A).status_code==200
     assert c.get(base+"/intelligence",headers=A).json()["engagement_rate"]==0.15
+
+def test_six_memory_layers_and_access():
+    p=create();base="/api/projects/"+p
+    r=c.get(base+"/memory",headers=A)
+    assert r.status_code==200
+    assert set(r.json())=={"working","episodic","semantic","procedural","personalization","reflective"}
+    assert c.get(base+"/memory",headers=B).status_code==404
+    assert c.post(base+"/revise",json=brief(),headers=A).status_code==200
+    assert all(v["revision"]==2 for v in c.get(base+"/memory",headers=A).json().values())
+
+def test_native_checkpoint_review():
+    p=create();base="/api/projects/"+p
+    with store.db(True) as db:
+        db.execute("UPDATE projects SET render='test.mp4' WHERE id=?",(p,))
+    assert c.post(base+"/review",headers=A).json()=={"pending":True,"approved":False}
+    assert c.post(base+"/approve",json={"revision":1,"confirm_rights":True,"confirm_distribution":True},headers=A).status_code==200
+    assert c.post(base+"/review",headers=A).json()=={"pending":False,"approved":True}
+
+def test_job_requires_confirmation():
+    p=create();base="/api/projects/"+p
+    assert c.post(base+"/jobs",json={"kind":"video","revision":1,"confirm":False},headers=A).status_code==409
+    assert c.post(base+"/jobs",json={"kind":"video","revision":1,"confirm":True},headers=B).status_code in (403,404,409)

@@ -13,3 +13,5 @@ jobs:
       - run: pip install -r requirements.txt
       - run: python -m compileall creator
       - run: pytest -q
+      - run: python -c "import pathlib,xml.etree.ElementTree as E; [E.parse(p) for p in pathlib.Path('docs/graphics').glob('*.svg')]"
+      - run: node --check web/app.js

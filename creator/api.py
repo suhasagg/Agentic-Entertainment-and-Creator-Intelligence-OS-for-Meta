@@ -10,7 +10,9 @@ from .models import *
 from .store import *
 from .runtime import generate
 from .render import render
-from . import meta
+from . import meta, memory, jobs
+from .checkpoints import approval as checkpoint_approval
+from .execution import RenderAgent,DistributionAgent,GovernanceAgent,CreatorIntelligenceAgent
 
 app=FastAPI(title="Agentic Entertainment & Creator Intelligence OS",version="0.1.0")
 log=logging.getLogger("creator")
@@ -56,7 +58,7 @@ def check_assets(c,b,user):
     for aid in b.asset_ids:
         if not c.execute("SELECT 1 FROM assets WHERE id=? AND owner=?",(aid,user)).fetchone(): raise HTTPException(404,"Asset not found")
 def rights(b):
-    if not (b.rights_attested and b.likeness_consent_attested and b.original_or_licensed):
+    if not GovernanceAgent().check(b):
         raise HTTPException(409,"Rights, original/licensed media and likeness consent required")
 def run(b,memory=""):
     try: return generate(b,memory)
@@ -69,6 +71,7 @@ def create(b:Brief,user:User):
     result=run(b);p=uid()
     with db(True) as c:
         c.execute("INSERT INTO projects VALUES(?,?,?,?,1,0,NULL,?)",(p,user,dump(b.model_dump(mode="json")),dump(result),now()))
+        memory.record(c,p,1,b.model_dump(mode="json"),result)
         audit(c,p,user,"created",{"provider":result["provider"]})
         return view(project(c,p,user))
 
@@ -85,8 +88,9 @@ def revise(p:str,b:Brief,user:User):
     rights(b)
     with db() as c:
         old=project(c,p,user,True);check_assets(c,b,user)
-        rev=old["revision"]; memory=load(old["result"])["plan"]["world_bible"]
-    result=run(b,memory)
+        rev=old["revision"]; prior=memory.context(c,p) or load(old["result"])["plan"]["world_bible"]
+    if prior=="{}": prior=load(old["result"])["plan"]["world_bible"]
+    result=run(b,prior)
     with db(True) as c:
         old=project(c,p,user,True)
         if old["revision"]!=rev: raise HTTPException(409,"Revision changed")
@@ -94,6 +98,7 @@ def revise(p:str,b:Brief,user:User):
         c.execute("UPDATE projects SET brief=?,result=?,revision=revision+1,approved=0,render=NULL,updated=? WHERE id=?",(dump(b.model_dump(mode="json")),dump(result),now(),p))
         c.execute("DELETE FROM exports WHERE project=?",(p,))
         c.execute("DELETE FROM playback WHERE project=?",(p,))
+        memory.record(c,p,rev+1,b.model_dump(mode="json"),result)
         audit(c,p,user,"revised",{"from":rev})
         return view(project(c,p,user))
 
@@ -130,13 +135,23 @@ def playback(p:str,b:Playback,user:User):
     return {"ok":True}
 
 @app.post("/api/projects/{p}/render")
-def render_project(p:str,user:User):
+def render_project(p:str,user:User,expected_revision:int|None=None,use_generated:bool=False):
     with db() as c:
         q=project(c,p,user,True);b=Brief.model_validate_json(q["brief"]);rights(b)
         rev=q["revision"];plan=load(q["result"])["plan"]
+        if expected_revision is not None and rev!=expected_revision: raise HTTPException(409,"Revision changed")
         paths=[ROOT/"assets"/c.execute("SELECT path FROM assets WHERE id=? AND owner=?",(a,user)).fetchone()["path"] for a in b.asset_ids]
         if q["render"]: return view(q)
-    try: filename=render(plan,b.experience.value,paths)
+        generated={}
+        if use_generated:
+            jobs.init(c)
+            for row in c.execute("SELECT kind,scene,artifact FROM creator_jobs WHERE project=? AND revision=? AND state='succeeded' AND artifact IS NOT NULL",(p,rev)):
+                generated.setdefault(row["scene"],{})[row["kind"]]=ROOT/"generated"/row["artifact"]
+    try:
+        if use_generated:
+            if not generated: raise HTTPException(409,"No generated artifacts available for this revision")
+            filename=RenderAgent().run(plan,b.experience.value,paths,generated)
+        else: filename=RenderAgent().run(plan,b.experience.value,paths)
     except (OSError,subprocess.SubprocessError): raise HTTPException(503,"Local FFmpeg render failed")
     with db(True) as c:
         q=project(c,p,user,True)
@@ -160,6 +175,12 @@ def approve(p:str,b:Approval,user:User):
         q=project(c,p,user,True);rights(Brief.model_validate_json(q["brief"]))
         if q["revision"]!=b.revision or not q["render"] or not b.confirm_rights or not b.confirm_distribution:
             raise HTTPException(409,"Review current rendered revision and confirm rights and distribution")
+        try:
+            decision=checkpoint_approval(p,b.revision,q["render"],{"confirm_rights":b.confirm_rights,"confirm_distribution":b.confirm_distribution})
+        except Exception:
+            log.exception("Approval checkpoint unavailable")
+            raise HTTPException(503,"Approval checkpoint unavailable")
+        if not decision["approved"]: raise HTTPException(409,"Approval checkpoint rejected")
         c.execute("UPDATE projects SET approved=revision WHERE id=?",(p,))
         audit(c,p,user,"approved",{"revision":b.revision})
         return view(project(c,p,user))
@@ -180,12 +201,12 @@ def publish(p:str,b:Publish,user:User):
         token=secrets.token_urlsafe(32)
         c.execute("INSERT INTO exports VALUES(?,?,?,?)",(token,p,b.revision,now()+3600))
         c.execute("INSERT INTO publish VALUES(?,?,?,?,NULL,NULL)",(p,b.revision,b.platform,"started"))
-        caption=load(q["result"])["plan"]["caption"]+" | AI-assisted storyboard preview"
+        caption=load(q["result"])["plan"]["caption"]+" | AI-assisted creative production"
         audit(c,p,user,"publish_started",{"platform":b.platform,"revision":b.revision})
     def record(state,external):
         with db(True) as c: c.execute("UPDATE publish SET state=?,external=? WHERE project=? AND revision=? AND platform=?",(state,external,p,b.revision,b.platform))
     try:
-        external=meta.publish(b.platform,base+"/export/"+token,caption,record)
+        external=DistributionAgent().run(b.platform,base+"/export/"+token,caption,record)
         record("published",external);return {"state":"published","external":external}
     except Exception:
         log.warning("Publish requires reconciliation for project %s",p)
@@ -217,12 +238,55 @@ def intelligence(p:str,user:User):
         project(c,p,user)
         q=c.execute("SELECT values_json,ts FROM metrics WHERE project=? ORDER BY ts DESC LIMIT 1",(p,)).fetchone()
         if not q:return {"source":"manual","recommendations":["Add creator metrics to enable feedback."]}
-        m=load(q["values_json"]);views=m["views"]
-        return {"source":"manual","metrics":m,"engagement_rate":(m["likes"]+m["shares"])/views if views else None,
-                "average_watch_seconds":m["watch_seconds"]/views if views else None,
-                "recommendations":["Test a stronger opening hook" if views and m["watch_seconds"]/views<5 else "Test a follow-up episode","Compare against your own prior episodes; no audience targeting inferred."]}
+        return CreatorIntelligenceAgent().analyze(load(q["values_json"]))
 @app.get("/api/projects/{p}/audit")
 def history(p:str,user:User):
     with db() as c:
         project(c,p,user,True)
         return [dict(r) for r in c.execute("SELECT actor,event,details,ts FROM audit WHERE project=? ORDER BY id DESC",(p,))]
+
+@app.get("/api/projects/{p}/memory")
+def memory_layers(p:str,user:User):
+    with db() as c:
+        project(c,p,user,True)
+        return memory.read(c,p)
+
+@app.post("/api/projects/{p}/review")
+def prepare_review(p:str,user:User):
+    with db(True) as c:
+        q=project(c,p,user,True)
+        if not q["render"]: raise HTTPException(409,"Render not ready")
+        try: return checkpoint_approval(p,q["revision"],q["render"])
+        except Exception: raise HTTPException(503,"Checkpoint unavailable")
+
+@app.post("/api/projects/{p}/jobs",status_code=202)
+def submit_job(p:str,b:JobRequest,user:User):
+    if not b.confirm: raise HTTPException(409,"Confirm job and possible provider spend")
+    return jobs.submit(p,user,b.kind,b.scene,b.revision)
+
+@app.get("/api/projects/{p}/jobs")
+def list_jobs(p:str,user:User):
+    with db() as c:
+        project(c,p,user,True);jobs.init(c)
+        return [jobs.public(r) for r in c.execute("SELECT * FROM creator_jobs WHERE project=? ORDER BY updated DESC",(p,))]
+
+@app.get("/api/projects/{p}/jobs/{j}/artifact")
+def job_artifact(p:str,j:str,user:User):
+    with db() as c:
+        q=project(c,p,user,True);jobs.init(c)
+        row=c.execute("SELECT * FROM creator_jobs WHERE project=? AND id=? AND revision=? AND state='succeeded'",(p,j,q["revision"])).fetchone()
+        if not row or not row["artifact"]: raise HTTPException(404,"Artifact unavailable")
+        kind=row["kind"];types={"image":"image/png","video":"video/mp4","voice":"audio/mpeg","music":"audio/mpeg"}
+        return FileResponse(ROOT/"generated"/row["artifact"],media_type=types[kind])
+
+@app.get("/api/projects/{p}/live-insights/{platform}")
+def live_insights(p:str,platform:str,user:User):
+    if platform not in ("facebook","instagram") or user!=os.getenv("META_PUBLISHER"): raise HTTPException(403,"Publisher only")
+    with db() as c:
+        q=project(c,p,user,True)
+        row=c.execute("SELECT external FROM publish WHERE project=? AND revision=? AND platform=? AND state='published'",(p,q["revision"],platform)).fetchone()
+        if not row: raise HTTPException(404,"Published media unavailable")
+    fields=[x.strip() for x in os.getenv("META_"+platform.upper()+"_INSIGHT_FIELDS","").split(",") if x.strip()]
+    if not fields or len(fields)>10 or any(not x.replace("_","").isalnum() for x in fields): raise HTTPException(409,"Configure supported insight metrics")
+    try: return {"source":"meta_graph_api","data":meta.insight(row["external"],platform,fields)}
+    except Exception: raise HTTPException(502,"Meta insights unavailable")

@@ -28,3 +28,34 @@ def test_all_scene_counts_and_long_cast(experience,count,monkeypatch):
     assert len(p["scenes"])==count
     assert len({s["title"] for s in p["scenes"]})==count
     assert all(len(s["action"])<=350 for s in p["scenes"])
+
+def test_distinct_domain_agents(monkeypatch):
+    from creator.agents.registry import DOMAINS,ALL_ROLES
+    from creator.agents.domains import DOMAIN_GRAPHS
+    monkeypatch.delenv("LLM_BASE_URL",raising=False)
+    assert len(ALL_ROLES)==29
+    assert len(DOMAIN_GRAPHS)==5
+    for experience in Experience:
+        b=Brief(experience=experience,title="Original",premise="An original cinematic adventure")
+        r=generate(b)
+        assert {a["role"] for a in r["craft"]}=={x.name for x in DOMAINS[experience.value]}
+        assert len(r["assessments"])==4
+        assert all(a["score"] is None for a in r["assessments"])
+        assert r["review_required"]
+
+def test_replan_after_structural_failure(monkeypatch):
+    import creator.runtime as rt
+    original=rt.structured
+    count=0
+    def fake(schema,*args,**kwargs):
+        nonlocal count
+        count+=1
+        if count==1:
+            b=Brief(experience=Experience.cinema,title="Test",premise="Original adventure",scenes=3)
+            return rt.fallback({"brief":b.model_dump(mode="json"),"direction":"test"}),[]
+        return None,[]
+    monkeypatch.setattr(rt,"structured",fake)
+    r=generate(Brief(experience=Experience.cinema,title="Test",premise="Original adventure",scenes=4))
+    assert r["attempts"]==1
+    assert "supervisor/replan" in r["trace"]
+    assert len(r["plan"]["scenes"])==4
