@@ -26,6 +26,7 @@ services:
     build: .
     env_file: .env
     environment:
+      APP_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
       CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
     command: ["python","-m","creator.checkpoints"]
     depends_on:
@@ -35,6 +36,7 @@ services:
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379/0
+      APP_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
       CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
     ports: ["127.0.0.1:8000:8000"]
     volumes: ["creator-data:/app/data"]
@@ -49,6 +51,7 @@ services:
     env_file: .env
     environment:
       REDIS_URL: redis://redis:6379/0
+      APP_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
       CHECKPOINT_POSTGRES_DSN: postgresql://creator:${POSTGRES_PASSWORD}@postgres:5432/creator
     command: ["rq","worker","--url","redis://redis:6379/0","creator"]
     volumes: ["creator-data:/app/data"]

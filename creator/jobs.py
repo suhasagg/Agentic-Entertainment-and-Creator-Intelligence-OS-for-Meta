@@ -15,15 +15,17 @@ def queue():
 
 def submit(p,user,kind,scene,revision):
     from fastapi import HTTPException
+    with db() as c: project(c,p,user,True)
     if not os.getenv("REDIS_URL"): raise HTTPException(409,"Configure Redis worker")
-    if kind!="render":
+    if kind in ("render","assemble"): scene=0
+    if kind not in ("render","assemble"):
         from .media import configured,MediaError
         try: configured(kind)
         except MediaError as e: raise HTTPException(409,str(e))
     with db(True) as c:
         init(c);q=project(c,p,user,True)
         if q["revision"]!=revision: raise HTTPException(409,"Revision changed")
-        if kind!="render" and not 0<=scene<len(load(q["result"])["plan"]["scenes"]): raise HTTPException(422,"Scene not found")
+        if kind not in ("render","assemble") and not 0<=scene<len(load(q["result"])["plan"]["scenes"]): raise HTTPException(422,"Scene not found")
         existing=c.execute("SELECT * FROM creator_jobs WHERE project=? AND revision=? AND kind=? AND scene=?",(p,revision,kind,scene)).fetchone()
         if existing: return public(existing)
         j=uid();c.execute("INSERT INTO creator_jobs VALUES(?,?,?,?,?,?,'queued',NULL,NULL,NULL,?)",(j,p,user,revision,kind,scene,now()))
@@ -52,9 +54,9 @@ def execute(j):
         with db(True) as c:c.execute("UPDATE creator_jobs SET external=?,updated=? WHERE id=?",(external,now(),j))
     artifact=None
     try:
-        if row["kind"]=="render":
+        if row["kind"] in ("render","assemble"):
             from .api import render_project
-            render_project(row["project"],row["owner"],expected_revision=row["revision"])
+            render_project(row["project"],row["owner"],expected_revision=row["revision"],use_generated=row["kind"]=="assemble")
         else:
             from .media import generate
             scene=plan["scenes"][row["scene"]]
@@ -70,5 +72,5 @@ def execute(j):
     except Exception:
         with db(True) as c:
             c.execute("UPDATE creator_jobs SET state=?,error=?,updated=? WHERE id=?",
-                ("failed" if row["kind"]=="render" else "manual_reconciliation","Check worker/provider; no automatic retry",now(),j))
+                ("failed" if row["kind"] in ("render","assemble") else "manual_reconciliation","Check worker/provider; no automatic retry",now(),j))
         raise

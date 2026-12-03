@@ -141,7 +141,9 @@ def render_project(p:str,user:User,expected_revision:int|None=None,use_generated
         rev=q["revision"];plan=load(q["result"])["plan"]
         if expected_revision is not None and rev!=expected_revision: raise HTTPException(409,"Revision changed")
         paths=[ROOT/"assets"/c.execute("SELECT path FROM assets WHERE id=? AND owner=?",(a,user)).fetchone()["path"] for a in b.asset_ids]
-        if q["render"]: return view(q)
+        if q["render"]:
+            if use_generated: raise HTTPException(409,"This revision already has a render; revise before generating a new assembly")
+            return view(q)
         generated={}
         if use_generated:
             jobs.init(c)
@@ -158,6 +160,7 @@ def render_project(p:str,user:User,expected_revision:int|None=None,use_generated
         if q["revision"]!=rev or q["render"]:
             (ROOT/"renders"/filename).unlink(missing_ok=True)
             if q["revision"]!=rev: raise HTTPException(409,"Revision changed")
+            if use_generated: raise HTTPException(409,"Another render won the revision race")
             return view(q)
         c.execute("UPDATE projects SET render=?,approved=0 WHERE id=?",(filename,p))
         audit(c,p,user,"rendered",{"revision":rev});return view(project(c,p,user))

@@ -5,12 +5,34 @@ permissions:
 jobs:
   test:
     runs-on: ubuntu-latest
+    strategy:
+      fail-fast: false
+      matrix:
+        backend: [sqlite, postgres]
+    services:
+      postgres:
+        image: postgres:16
+        env:
+          POSTGRES_DB: creator
+          POSTGRES_USER: creator
+          POSTGRES_PASSWORD: ci_password
+        ports: ["5432:5432"]
+        options: >-
+          --health-cmd "pg_isready -U creator -d creator"
+          --health-interval 5s --health-timeout 5s --health-retries 10
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
         with:
           python-version: "3.12"
       - run: pip install -r requirements.txt
+      - name: Configure PostgreSQL matrix
+        if: matrix.backend == 'postgres'
+        run: |
+          echo "APP_POSTGRES_DSN=postgresql://creator:ci_password@localhost:5432/creator" >> "$GITHUB_ENV"
+          echo "CHECKPOINT_POSTGRES_DSN=postgresql://creator:ci_password@localhost:5432/creator" >> "$GITHUB_ENV"
+      - name: Initialize checkpoints
+        run: python -m creator.checkpoints
       - run: python -m compileall creator
       - run: pytest -q
       - run: python -c "import pathlib,xml.etree.ElementTree as E; [E.parse(p) for p in pathlib.Path('docs/graphics').glob('*.svg')]"

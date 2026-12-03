@@ -64,3 +64,20 @@ def test_job_requires_confirmation():
     p=create();base="/api/projects/"+p
     assert c.post(base+"/jobs",json={"kind":"video","revision":1,"confirm":False},headers=A).status_code==409
     assert c.post(base+"/jobs",json={"kind":"video","revision":1,"confirm":True},headers=B).status_code in (403,404,409)
+
+def test_queued_assembly_dispatch(monkeypatch):
+    from creator import jobs
+    monkeypatch.setenv("REDIS_URL","redis://invalid")
+    calls=[]
+    class Queue:
+        def enqueue(self,*args,**kwargs): calls.append((args,kwargs))
+    monkeypatch.setattr(jobs,"queue",lambda:Queue())
+    p=create();base="/api/projects/"+p
+    body={"kind":"assemble","scene":5,"revision":1,"confirm":True}
+    r=c.post(base+"/jobs",json=body,headers=A)
+    assert r.status_code==202,r.text
+    assert r.json()["scene"]==0
+    assert len(calls)==1
+    assert c.post(base+"/jobs",json=body,headers=A).json()["id"]==r.json()["id"]
+    assert len(calls)==1
+    assert c.get(base+"/jobs",headers=B).status_code==404

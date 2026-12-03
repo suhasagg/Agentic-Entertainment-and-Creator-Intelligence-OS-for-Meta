@@ -63,7 +63,7 @@ def generate(kind,prompt,record,existing=None):
             else:
                 # Normalize provider output to browser-compatible file, enforce duration cap.
                 codec=["-map","0:v:0","-an","-c:v","libx264","-pix_fmt","yuv420p","-vf","scale=1280:1280:force_original_aspect_ratio=decrease:force_divisible_by=2","-threads","2"] if kind=="video" else ["-map","0:a:0","-vn","-c:a","libmp3lame"]
-                subprocess.run(["ffmpeg","-nostdin","-loglevel","error","-y","-protocol_whitelist","file,pipe","-i",str(raw),"-t","30",*codec,str(dest)],check=True,timeout=90)
+                subprocess.run(["ffmpeg","-nostdin","-loglevel","error","-y","-protocol_whitelist","file,pipe","-format_whitelist","mov,mp4,m4a,3gp,3g2,mj2,matroska,webm,mp3,wav,ogg,flac,aac","-i",str(raw),"-t","30",*codec,str(dest)],check=True,timeout=90)
             return dest.name
         except BaseException:
             dest.unlink(missing_ok=True);raise

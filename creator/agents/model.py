@@ -2,17 +2,18 @@
 import os, json, logging
 import httpx
 from pydantic import BaseModel, Field
+from typing import Annotated
 from .tools import context_tool, tool_spec
 log=logging.getLogger(__name__)
 
 class SpecialistOutput(BaseModel):
     summary: str = Field(min_length=1,max_length=700)
-    suggestions: list[str] = Field(min_length=1,max_length=5)
-    risks: list[str] = Field(default_factory=list,max_length=5)
+    suggestions: list[Annotated[str,Field(min_length=1,max_length=350)]] = Field(min_length=1,max_length=5)
+    risks: list[Annotated[str,Field(max_length=350)]] = Field(default_factory=list,max_length=5)
 
 class Assessment(BaseModel):
     score: int = Field(ge=0,le=100)
-    issues: list[str] = Field(default_factory=list,max_length=5)
+    issues: list[Annotated[str,Field(max_length=350)]] = Field(default_factory=list,max_length=5)
     recommendation: str = Field(min_length=1,max_length=500)
 
 def configured():
