@@ -75,7 +75,7 @@ def specialist(role,state):
 
 def assess(role,state):
     payload={"plan":state["plan"],"context":context_tool(role.tool,state)}
-    result,used=structured(Assessment,role.mission+" Score 0–100; provide actionable issues, not unsupported factual claims.",payload,state,role.tool)
+    result,used=structured(Assessment,role.mission+" Score 0–100; provide actionable issues, not unsupported factual claims.",payload,state,role.tool,role=role.name)
     if result is None:
         # Do not manufacture semantic scores when an LLM was unavailable.
         return {"role":role.name,"provider":"not_evaluated","score":None,"issues":[],"recommendation":"Independent model review unavailable; human review required.","tool_calls":used}

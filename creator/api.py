@@ -147,7 +147,7 @@ def render_project(p:str,user:User,expected_revision:int|None=None,use_generated
         generated={}
         if use_generated:
             jobs.init(c)
-            for row in c.execute("SELECT kind,scene,artifact FROM creator_jobs WHERE project=? AND revision=? AND state='succeeded' AND artifact IS NOT NULL",(p,rev)):
+            for row in c.execute("SELECT kind,scene,artifact FROM creator_jobs WHERE project=? AND revision=? AND state='succeeded' AND artifact IS NOT NULL ORDER BY CASE WHEN kind='muse_image' THEN 1 ELSE 0 END",(p,rev)):
                 kind="image" if row["kind"]=="muse_image" else row["kind"]
                 generated.setdefault(row["scene"],{})[kind]=ROOT/"generated"/row["artifact"]
     try:

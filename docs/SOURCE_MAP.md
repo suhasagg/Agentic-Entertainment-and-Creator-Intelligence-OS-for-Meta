@@ -25,7 +25,7 @@ This is a direct navigation map rather than a claim of passing tests. The role n
 
 ## Graphics
 
-All 16 diagrams are SVG source files under [graphics](graphics/). Each corresponds to an implemented subsystem or clearly labeled proposed surface. Diagram lanes describe conceptual stages; only the master graph drawing uses actual routing topology. The five child diagrams show the selected role registry and the common quality and execution pipeline.
+All 21 diagrams are SVG source files under [graphics](graphics/). Each corresponds to an implemented subsystem or clearly labeled proposed surface. Diagram lanes describe conceptual stages; only the master graph drawing uses actual routing topology. The five child diagrams show the selected role registry and the common quality and execution pipeline.
 
 ## Test mapping
 
@@ -34,3 +34,13 @@ All 16 diagrams are SVG source files under [graphics](graphics/). Each correspon
 - [Specialist tests](../tests/test_specialist.py): mocked actual function-call response and scoped result round trip.
 
 Live model/provider/Meta contracts, full render-media acceptance, infrastructure load, and security testing require separate configured execution.
+
+## Meta Muse additions
+
+| Concept | Source |
+|---|---|
+| Role router and native media | [creator/muse.py](../creator/muse.py) |
+| OAuth MCP connector | [creator/meta_connector.py](../creator/meta_connector.py) |
+| Vibes handoff and remix draft | [creator/remix.py](../creator/remix.py) |
+| Muse unit tests | [tests/test_muse.py](../tests/test_muse.py) |
+| API and UI integration | [creator/api.py](../creator/api.py), [web/app.js](../web/app.js) |

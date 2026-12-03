@@ -179,6 +179,28 @@ Assembly chooses a generated video or image when present, otherwise an authorize
 
 The review graph is a separate, persisted native LangGraph workflow. `POST /review` prepares a thread scoped to project and revision. The graph calls `interrupt()` with the render identifier and review requirements. The owner reviews the actual MP4 and explicitly confirms rights and distribution. `POST /approve` verifies the current revision and resumes via `Command(resume=...)`. A completed checkpoint can be reread if the application transaction needs recovery. Approval is persisted on the current revision; a new revision clears the render, approval and export links. Publishing is always a separate confirmed action.
 
+## Native Meta Muse integration (December 2026)
+
+![Muse model routing](docs/graphics/17-muse-routing.svg)
+
+The optional hosted Muse provider routes director and remix synthesis to **Muse Wonder 1.0**, narrative-heavy specialists and all four evaluators to **Muse Spark 1.3**, and repeatable specialist tasks to **Muse Ember 1.0** (released November 9, 2026). The deterministic supervisor still selects the user-requested domain. The model client uses the official Model API endpoint, scoped tools, role-specific reasoning effort, typed validation and actual model provenance.
+
+![Muse media](docs/graphics/18-muse-media.svg)
+
+Muse Image 1.0 generates private scene images through the durable job queue. Muse Voice Transcribe 1.0 produces turn-timed captions from a current render's audio. SAM 3.1 returns segmentation geometry for an authorized project image. All media features require explicit opt-in and owner confirmation. Existing video, speech synthesis and music generation continue through the separate provider adapters.
+
+![Meta connector](docs/graphics/19-meta-ai-connector.svg)
+
+An MCP Streamable HTTP connector candidate exposes scoped project, production, analytics and creative-space summaries, plus a draft-only brief tool. It uses an external OAuth authorization server and explicit account mapping. It has not been registered or approved by Meta. No tool can publish, spend, approve or attest rights.
+
+![Vibes workflow](docs/graphics/20-vibes-workflow.svg)
+
+Vibes support is a continuity-aware remix draft and approved video/metadata handoff, not native API posting. The user must import manually if supported. Muse Spaces-inspired workspace summaries are available through MCP; native Spaces and private Active Memory/Focus access are not claimed.
+
+![Muse workspace](docs/graphics/21-muse-spaces-memory.svg)
+
+Configure `LLM_PROVIDER=muse` and `MODEL_API_KEY`; keep `MUSE_MEDIA_LIVE=0` until provider permission and cost are verified. Wonder Full is Muse Code-only, not a Model API target. Spark Open and Glimmer need separately hosted inference. See [full Meta Muse integration guide](docs/META_MUSE.md) for sources, model contracts, setup, security and access limitations.
+
 ## Meta integration
 
 ![Meta publishing](docs/graphics/09-meta-publishing.svg)
@@ -189,10 +211,11 @@ The review graph is a separate, persisted native LangGraph workflow. `POST /revi
 | Instagram Reels | Create media container, poll, publish | Linked professional account, permissions, live tests |
 | Meta creator insights | Read endpoint for configured metrics of published media | Account-specific metric names and scopes |
 | Edits | Generic local stdio MCP tool discovery and allowlisted confirmed invocation | Actual installed Edits server schema |
-| Meta AI / Muse / Vibes | Proposed product surfaces | Public interfaces or partner access |
+| Meta AI / Muse | OAuth MCP connector candidate and hosted Muse Model API adapters | Connector approval and live tests |
+| Vibes | Approved manual video / caption / remix handoff | Native import/posting API not verified |
 | Messenger / WhatsApp / Horizon | Conceptual extensions only | Platform-specific APIs and review |
 
-Meta tokens are server configured; a single designated publisher may invoke live publishing. The app uses expiring HTTPS media export links, stores publish intent and remote IDs, and refuses to automatically retry ambiguous external mutations. No native Meta AI, Vibes, Messenger or Horizon integration is claimed. The generic LLM endpoint is not proof of Muse access. Meta-specific AI disclosures must be configured and reviewed before publishing.
+Meta tokens are server configured; a single designated publisher may invoke live publishing. The app uses expiring HTTPS media export links, stores publish intent and remote IDs, and refuses to automatically retry ambiguous external mutations. Native hosted Muse model adapters are implemented separately. Meta AI connector registration, Vibes native posting, Messenger and Horizon integrations are not claimed. Meta-specific AI disclosures must be configured and reviewed before publishing.
 
 ## System design and reliability
 
@@ -240,6 +263,9 @@ This starts PostgreSQL, Redis, checkpoint migration, API and worker services. Ke
 | [creator/assembly.py](creator/assembly.py) | Multi-scene media and audio assembly |
 | [creator/execution.py](creator/execution.py) | Deterministic render, distribution, governance and intelligence agents |
 | [creator/meta.py](creator/meta.py) | Meta Reels publishing and insights |
+| [creator/muse.py](creator/muse.py) | Native Muse routing, image, ASR and SAM |
+| [creator/meta_connector.py](creator/meta_connector.py) | OAuth-protected MCP candidate |
+| [creator/remix.py](creator/remix.py) | Remix / episode draft and Vibes handoff |
 | [creator/edits.py](creator/edits.py) | Explicit MCP operator bridge |
 | [creator/api.py](creator/api.py) | Project, media, social, memory, jobs, review, analytics and publishing endpoints |
 | [web/](web/) | Responsive creator interface |

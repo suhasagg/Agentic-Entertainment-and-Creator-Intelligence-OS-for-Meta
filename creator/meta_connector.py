@@ -72,6 +72,11 @@ def build():
         """Read owner-authorized job progress with external IDs removed."""
         return [{k:r[k] for k in ("kind","scene","revision","state","artifact_ready")} for r in (await read("/projects/"+pid(project_id)+"/jobs"))[:50]]
     @server.tool(annotations=ro)
+    async def get_creative_space(project_id:str):
+        """Return a compact workspace summary suitable for an assistant dashboard; not a native Muse Space creation API."""
+        p=await read("/projects/"+pid(project_id))
+        return {"title":p["brief"]["title"],"experience":p["brief"]["experience"],"revision":p["revision"],"scene_count":len(p["result"]["plan"]["scenes"]),"render_ready":p["render_ready"],"approved":p["approved"],"next_step":"Review approved media" if p["approved"] else ("Review current render" if p["render_ready"] else "Render or assemble scenes")}
+    @server.tool(annotations=ro)
     def draft_creative_brief(experience:str,title:str,premise:str):
         """Prepare a local draft for user review; never create, spend, publish or attest rights."""
         from .models import Brief

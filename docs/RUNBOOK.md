@@ -61,3 +61,7 @@ All /api routes require bearer identity.
 ## Development and verification
 
 Python 3.12, FFmpeg and DejaVu fonts are recommended. Install requirements, export local environment values and run uvicorn creator.api:app --host 127.0.0.1 --port 8000. Run python -m compileall creator, pytest -q, node --check web/app.js and XML parsing for all docs/graphics SVGs. CI defines SQLite and PostgreSQL jobs. The suite uses local or mocked provider calls, not paid media or Meta publishing. Actual provider and production deployment acceptance tests are separate. Inspect GitHub Actions for the latest run outcome.
+
+## Muse Model API and connector
+
+Follow [META_MUSE.md](META_MUSE.md) for model configuration, native image jobs, transcript and segmentation processing, external OAuth MCP deployment, and manual Vibes handoff. Do not enable live flags before budget and geographic/account eligibility checks.

@@ -105,3 +105,9 @@ The Compose reference provides PostgreSQL, Redis AOF, API, worker and private fi
 - Instagram media publish: https://developers.facebook.com/docs/graph-api/reference/shadow-ig-user/media_publish/
 
 Check selected model input schema, current API version, account permissions, AI labeling, publishing format and terms in the actual configured environment before enabling live operations.
+
+## Native Muse integration extension
+
+See [Meta Muse, Meta AI and Vibes](META_MUSE.md) for the implemented role router, image jobs, ASR, SAM, OAuth MCP and manual Vibes handoff. The native product-access boundaries remain explicit.
+
+![Model routing](graphics/17-muse-routing.svg)
