@@ -279,3 +279,14 @@ Tests cover all five domains and scene counts, specialist tool calling with a mo
 Live provider models, real Meta publishing, actual Edits tools, load testing, full privacy deletion, object storage, OIDC, moderation, comprehensive cost controls, automated recovery and security certification are not verified or not implemented. Do not expose the private pilot publicly without these controls. Only original or licensed materials and consenting likenesses are allowed. This repository is independent and is not affiliated with or endorsed by Meta.
 
 See [architecture deep dive](docs/ARCHITECTURE.md), [runbook](docs/RUNBOOK.md), and [source map](docs/SOURCE_MAP.md).
+
+
+## Rights-cleared creator commerce (local operator workflow)
+
+The [Commercial Creator Studio](docs/COMMERCIAL_STUDIO.md) adds an operator-reviewed actor catalogue, scoped licences and revocation, render-bound commercial review, duplicate screening, AI disclosure, authorized public YouTube upload, Meta native-publishing handoff, publication evidence, finalized revenue import, deterministic royalty allocations, settlement reconciliation, a rights graph and private HTML revenue dashboard. Run `python commerce.py --help` from the repository root. Existing private creation workflows are unchanged. No actual celebrity contract, platform monetization approval, live API test, payment execution or deployed marketplace is claimed.
+
+```mermaid
+flowchart LR
+ A[Actor registry] --> B[Rights ledger] --> C[Render review] --> D[Disclosure and publishing] --> E[Verified receipts] --> F[Royalty ledger]
+ F --> G[Private dashboard]
+```
