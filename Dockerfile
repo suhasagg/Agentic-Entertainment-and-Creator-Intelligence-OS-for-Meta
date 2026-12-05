@@ -3,6 +3,7 @@ RUN apt-get update && apt-get install -y --no-install-recommends ffmpeg fonts-de
 WORKDIR /app
 COPY requirements.txt .
 RUN pip install --no-cache-dir -r requirements.txt
+COPY compliance.py .
 COPY creator creator
 COPY web web
 RUN useradd -u 10001 -m creator && mkdir /app/data && chown creator /app/data
