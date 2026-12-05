@@ -241,7 +241,7 @@ class Compliance:
             if territories is not None:require(set(m["territories"])==set(territories),"Territorial review mismatch")
             if window is not None:require([m["start"],m["end"]]==list(window),"Distribution window mismatch")
             self._validate(c,m)
-            return {"status":"operator_gate_pass_not_platform_approval","review_hash":m["review_hash"],"paid_promotion":m["paid_promotion"]}
+            return {"status":"operator_gate_pass_not_platform_approval","review_hash":m["review_hash"],"paid_promotion":m["paid_promotion"],"synthetic":m["synthetic"],"made_for_kids":m["made_for_kids"]}
     def graph(self):
         with self.tx() as c:
             nodes=[];edges=[]
@@ -256,7 +256,7 @@ class Compliance:
                     edges.extend({"from":n,"to":k+":"+i} for k,i in refs)
             return {"nodes":nodes,"edges":edges}
 
-def require_commercial_gate(release,path,manifest_hash,platform,channel,creator,synthetic=None,made_for_kids=None):
+def require_commercial_gate(release,path,manifest_hash,platform,channel,creator,synthetic=None,made_for_kids=None,territories=None,window=None):
     db=os.getenv("CINEVERSE_COMPLIANCE_DB","")
     require(bool(db),"Configure CINEVERSE_COMPLIANCE_DB and obtain current compliance approval before commercial release")
     return Compliance(db).gate(release,path,manifest_hash,platform,channel,creator,synthetic,made_for_kids,territories,window)
