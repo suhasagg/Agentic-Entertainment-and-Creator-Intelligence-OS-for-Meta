@@ -1,5 +1,7 @@
 # Agentic Entertainment and Creator Intelligence OS for Meta
 
+> **README rendering:** Selected repository-hosted static SVG diagrams render inline. Other screenshots and architecture figures are provided as direct links, so opening this page does not load the entire gallery. Workflow source blocks use plain text instead of dynamic Mermaid rendering.
+
 **Independent engineering project · Hierarchical LangGraph · Five entertainment domains · 25 creative specialists · Four evaluator agents · Six persistent memory layers · Governed media production**
 
 An agentic creative operating system inspired by CineVerse, designed around the Meta creator ecosystem. It transforms user-supplied original or licensed story concepts into cinematic plans, optional generated media, collaborative private premieres and review-controlled social distribution.
@@ -28,7 +30,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Personalized AI Cinema
 
-![Personalized AI Cinema](docs/graphics/03-personalized-cinema.svg)
+[Personalized AI Cinema](docs/graphics/03-personalized-cinema.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -40,7 +42,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Autonomous AI Film Studio
 
-![Autonomous AI Film Studio](docs/graphics/04-film-studio.svg)
+[Autonomous AI Film Studio](docs/graphics/04-film-studio.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -52,7 +54,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Social AI Cinema
 
-![Social AI Cinema](docs/graphics/05-social-cinema.svg)
+[Social AI Cinema](docs/graphics/05-social-cinema.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -64,7 +66,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Agentic Reels Universe
 
-![Agentic Reels Universe](docs/graphics/06-reels-universe.svg)
+[Agentic Reels Universe](docs/graphics/06-reels-universe.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -76,7 +78,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Nostalgia Cinema
 
-![Nostalgia Cinema](docs/graphics/07-nostalgia.svg)
+[Nostalgia Cinema](docs/graphics/07-nostalgia.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -111,7 +113,7 @@ The director is a separate model synthesis stage. It receives the structured spe
 
 In addition to the 25 creative and four evaluator roles, the master supervisor, director, repair stage and four typed execution services have separate responsibilities. The execution services are deterministic, not autonomous LLM agents.
 
-![Execution agents](docs/graphics/16-execution-agents.svg)
+[Execution agents](docs/graphics/16-execution-agents.svg)
 
 | Component | Responsibility | Boundary |
 |---|---|---|
@@ -125,11 +127,11 @@ In addition to the 25 creative and four evaluator roles, the master supervisor, 
 
 ## Tool calling and evaluation
 
-![Tool contract](docs/graphics/14-agent-tools.svg)
+[Tool contract](docs/graphics/14-agent-tools.svg)
 
 A role advertises only one read-only context function (`brief`, `rights`, `preferences`, `memory`, or `format`). The model can request at most one tool invocation; its exact name and empty argument object are validated. Results come from the current project state, not caller-supplied IDs. The final model response must match the typed schema. Malformed output or provider failure returns labeled local guidance. Neither specialists nor evaluators can invoke shell commands, arbitrary network URLs, publish APIs or paid media generation.
 
-![Evaluation and replanning](docs/graphics/15-evaluation-replanning.svg)
+[Evaluation and replanning](docs/graphics/15-evaluation-replanning.svg)
 
 | Evaluator | What it examines | Behavior |
 |---|---|---|
@@ -143,7 +145,7 @@ Model scores below 75, or reported safety issues, trigger targeted rework. The s
 
 ## Persistent memory
 
-![Six memory layers](docs/graphics/10-memory-social-data.svg)
+[Six memory layers](docs/graphics/10-memory-social-data.svg)
 
 | Layer | Stored content | Use |
 |---|---|---|
@@ -158,7 +160,7 @@ Memory records are keyed by project, layer and revision and written in the same 
 
 ## Production and editing
 
-![Media jobs](docs/graphics/13-media-jobs.svg)
+[Media jobs](docs/graphics/13-media-jobs.svg)
 
 The application can run without external credentials using local Pillow/FFmpeg storyboard rendering, with private authorized stills. For real generated media, configure the Replicate adapter with pinned image, video, voice and music model versions and operator-verified input contracts. Each per-scene generation job requires explicit user confirmation and is disabled by default. The worker records a durable intent, submits one provider prediction, saves its ID and polls for completion. Output downloads are restricted to provider delivery hosts and bounded in size. Files are normalized locally, stored privately and accessible only to the project owner.
 
@@ -175,35 +177,35 @@ Assembly chooses a generated video or image when present, otherwise an authorize
 
 ## Human approval
 
-![Checkpoint review](docs/graphics/12-checkpoint-review.svg)
+[Checkpoint review](docs/graphics/12-checkpoint-review.svg)
 
 The review graph is a separate, persisted native LangGraph workflow. `POST /review` prepares a thread scoped to project and revision. The graph calls `interrupt()` with the render identifier and review requirements. The owner reviews the actual MP4 and explicitly confirms rights and distribution. `POST /approve` verifies the current revision and resumes via `Command(resume=...)`. A completed checkpoint can be reread if the application transaction needs recovery. Approval is persisted on the current revision; a new revision clears the render, approval and export links. Publishing is always a separate confirmed action.
 
 ## Native Meta Muse integration (December 2026)
 
-![Muse model routing](docs/graphics/17-muse-routing.svg)
+[Muse model routing](docs/graphics/17-muse-routing.svg)
 
 The optional hosted Muse provider routes director and remix synthesis to **Muse Wonder 1.0**, narrative-heavy specialists and all four evaluators to **Muse Spark 1.3**, and repeatable specialist tasks to **Muse Ember 1.0** (released November 9, 2026). The deterministic supervisor still selects the user-requested domain. The model client uses the official Model API endpoint, scoped tools, role-specific reasoning effort, typed validation and actual model provenance.
 
-![Muse media](docs/graphics/18-muse-media.svg)
+[Muse media](docs/graphics/18-muse-media.svg)
 
 Muse Image 1.0 generates private scene images through the durable job queue. Muse Voice Transcribe 1.0 produces turn-timed captions from a current render's audio. SAM 3.1 returns segmentation geometry for an authorized project image. All media features require explicit opt-in and owner confirmation. Existing video, speech synthesis and music generation continue through the separate provider adapters.
 
-![Meta connector](docs/graphics/19-meta-ai-connector.svg)
+[Meta connector](docs/graphics/19-meta-ai-connector.svg)
 
 An MCP Streamable HTTP connector candidate exposes scoped project, production, analytics and creative-space summaries, plus a draft-only brief tool. It uses an external OAuth authorization server and explicit account mapping. It has not been registered or approved by Meta. No tool can publish, spend, approve or attest rights.
 
-![Vibes workflow](docs/graphics/20-vibes-workflow.svg)
+[Vibes workflow](docs/graphics/20-vibes-workflow.svg)
 
 Vibes support is a continuity-aware remix draft and approved video/metadata handoff, not native API posting. The user must import manually if supported. Muse Spaces-inspired workspace summaries are available through MCP; native Spaces and private Active Memory/Focus access are not claimed.
 
-![Muse workspace](docs/graphics/21-muse-spaces-memory.svg)
+[Muse workspace](docs/graphics/21-muse-spaces-memory.svg)
 
 Configure `LLM_PROVIDER=muse` and `MODEL_API_KEY`; keep `MUSE_MEDIA_LIVE=0` until provider permission and cost are verified. Wonder Full is Muse Code-only, not a Model API target. Spark Open and Glimmer need separately hosted inference. See [full Meta Muse integration guide](docs/META_MUSE.md) for sources, model contracts, setup, security and access limitations.
 
 ## Meta integration
 
-![Meta publishing](docs/graphics/09-meta-publishing.svg)
+[Meta publishing](docs/graphics/09-meta-publishing.svg)
 
 | Surface | Implemented integration | Required validation |
 |---|---|---|
@@ -219,11 +221,11 @@ Meta tokens are server configured; a single designated publisher may invoke live
 
 ## System design and reliability
 
-![Governance](docs/graphics/08-governance.svg)
+[Governance](docs/graphics/08-governance.svg)
 
 The API enforces owner versus member permissions. The model only receives scoped textual inputs; paid media and publishing are never direct model tools. SQLite WAL is the default local datastore. PostgreSQL can store application records using fixed parameterized SQL and a global advisory transaction lock, while a separate LangGraph PostgreSQL checkpointer persists approval state. Redis AOF + RQ provide durable queue delivery for media and render workers. SQL is the authoritative job ledger; duplicate submissions reuse the existing row. A stale revision does not attach artifacts to a newer project.
 
-![Deployment](docs/graphics/11-deployment.svg)
+[Deployment](docs/graphics/11-deployment.svg)
 
 The durable stack is a private single-host reference. App media uses a shared filesystem volume rather than distributed object storage. Planning and live publishing remain synchronous; render and paid media jobs can use workers. A crash between SQL intent and Redis enqueue can leave a queued or dispatch-unknown row, and a crash during provider submission can leave a running job. There is no automatic recovery of ambiguous paid effects: an operator must reconcile the job and provider IDs. This favors duplicate prevention over at-least-once execution. PostgreSQL write serialization favors correctness over high throughput and must be refined for large-scale multi-tenant deployment.
 
@@ -280,36 +282,120 @@ Live provider models, real Meta publishing, actual Edits tools, load testing, fu
 
 See [architecture deep dive](docs/ARCHITECTURE.md), [runbook](docs/RUNBOOK.md), and [source map](docs/SOURCE_MAP.md).
 
+## Commercial, studio and celebrity video intelligence — system design
 
-## Rights-cleared creator commerce (local operator workflow)
+**Focus:** Social AI cinema, Reels and creator monetization.
 
-The [Commercial Creator Studio](docs/COMMERCIAL_STUDIO.md) adds an operator-reviewed actor catalogue, scoped licences and revocation, render-bound commercial review, duplicate screening, AI disclosure, authorized public YouTube upload, Meta native-publishing handoff, publication evidence, finalized revenue import, deterministic royalty allocations, settlement reconciliation, a rights graph and private HTML revenue dashboard. Run `python commerce.py --help` from the repository root. Existing private creation workflows are unchanged. No actual celebrity contract, platform monetization approval, live API test, payment execution or deployed marketplace is claimed.
+The existing five LangGraph domain graphs, 25 specialist roles, four evaluator roles, six persistent memory layers, consent gates, native review checkpoint, media generation adapters and Meta Reels publishing/insights adapters remain the creative foundation. The CreatorIntelligenceAgent computes aggregate engagement and watch duration from manual metrics. Authorized creator/meta.py insights and Muse transcription may provide reviewed inputs to the independent analytics ledger. Existing Meta publishing does not automatically enforce the commercial manifest or native synthetic label; use separate review and native platform checks.
 
-```mermaid
-flowchart LR
- A[Actor registry] --> B[Rights ledger] --> C[Render review] --> D[Disclosure and publishing] --> E[Verified receipts] --> F[Royalty ledger]
- F --> G[Private dashboard]
+![Repository-specific rights and production workflow](docs/graphics/readme-rights-workflow.svg)
+
+### Rights-cleared actor and creator commerce
+
+See [Commercial Creator Studio](docs/COMMERCIAL_STUDIO.md) and [implementation](commerce.py).
+
+| Component | Implemented workflow |
+|---|---|
+| Digital actor catalogue | Operator records fictional actors or licensed performers. Fictional actors must not imitate a real person. |
+| Celebrity likeness and consent | Independent operator-reviewed contract evidence hash, creator/performer scope, commercial AI video and advertising terms, allowed platforms, dates and revocation. |
+| Licensing marketplace | Private catalogue of available active grants; no licence sale, signature verification or payment transaction. |
+| Rights and originality gate | Review all cast and media, exact rendered file hash, destination/channel, title, description, rights and eligibility evidence. Token overlap and duplicate video hashes are screening proxies, not copyright proof. |
+| Synthetic content disclosure | Explicit synthetic-media declaration, descriptive notice, YouTube containsSyntheticMedia and made-for-kids choices. Native Meta labels require separate verification. |
+| Publishing | Authorized public YouTube OAuth upload with channel check, explicit confirmation, fresh licence check and ambiguous-attempt hold. Facebook/Instagram handoff is manual in the commercial module. |
+| Advertising eligibility | Operator-reviewed evidence of channel/content eligibility; monetization approval remains a platform decision. |
+| Creator revenue | Import verified final net receipts for the correct publication and channel; reject overlapping periods; keep estimates separate. |
+| Royalty accounting | Integer minor-unit allocations by contractual basis points; creator receives rounding residual. No money transfer. |
+| Settlement | Verify external payment and reconcile exact allocations; no automated payout. |
+| Rights knowledge graph | Actor, grant, release, publication, receipt, revocation and settlement relationships. |
+| Revenue dashboard | Private HTML ledger by currency, role, payee and settlement state. |
+
+The local database is trusted-operator storage. A signed document hash is not proof of authenticity or legal rights. Use only original or properly licensed assets; no deceptive endorsements. Revocation blocks subsequent release actions, but existing external posts require separate removal. Platform approval, regulatory compliance, tax, refund, dispute and payment infrastructure are external requirements.
+
+### Video intelligence and celebrity creative analytics
+
+See [baseline implementation](video_intelligence.py), [video intelligence architecture](docs/VIDEO_INTELLIGENCE.md), [advanced implementation](video_intelligence_advanced.py) and [advanced runbook](docs/ADVANCED_VIDEO_INTELLIGENCE.md).
+
+![Revision-bound video intelligence workflow](docs/graphics/readme-intelligence-workflow.svg)
+
+The modules operate on an explicitly authorized performer/creator/project/revision and exact local video hash. They use a private SQLite evidence ledger. Imported reports are tied to platform, channel, remote video ID, date window and evidence hash. Report periods cannot overlap for the same remote video; a remote ID cannot be attached to a different video revision. The operator must validate report semantics, permissions and source authenticity.
+
+#### Video, scene and audience intelligence
+
+| Capability | Implementation and interpretation |
+|---|---|
+| Video understanding | FFprobe stream, duration and resolution metadata; FFmpeg sampled grayscale frames; optional configured vision model analyzes up to ten scenes, three sampled frames per scene. This is not continuous video/audio understanding. |
+| Scene segmentation | Operator-provided contiguous timestamp manifest plus sampled hard-cut candidates. Not exact automated shot boundary detection. |
+| Cinematic quality | Dark/bright frame fractions, frame differences, sampled audio levels and missing-audio checks. Annotated continuity, visual artifact and sound findings are reviewed by a human. |
+| Audience retention | Timestamp samples mapped to scene starts/ends with bounded tolerance. Large observed drop-offs produce draft recommendations; not causal attribution or unique-viewer survival. Repeated viewing can exceed 100%. |
+| Engagement and watch duration | Actions per view and average watch seconds; completion rate only if supplied with compatible definition. No invented or cross-platform-equivalent metrics. |
+| Audience sentiment | Aggregate English lexical positive/negative/unknown proxy; raw feedback is not persisted. No validated multilingual or emotion model. |
+| Celebrity brand intelligence | Authorized performer ID, genre and scene tags plus reviewed brand safety annotations. No biometric recognition, sensitive inference or automatic reputation scoring. |
+| Narrative intelligence | Scene-tagged outcomes, dialogue/action/hook/ending comparisons and evidence-backed edit suggestions. |
+| Trailer, product placement and sport | Tagged scene and review evidence for editorial assessment; no automatic sports action recognition, ad conversion attribution or endorsement verification. |
+| Multilingual and digital-actor quality | Reviewed subtitle, dubbing and consistency notes. No automatic translation, likeness matching or audio semantic quality model. |
+| Safety and copyright | Reviewed human/model annotations; a hold blocks draft refinement. No automatic copyright matching or safety certification. |
+| Commercial performance | Imported revenue, per-thousand-view rate and creator dashboard. Use the separate commercial ledger for finalized payable receipts where installed. |
+| Historical trends | Descriptive completion baselines across at least five distinct videos. Not an expected future revenue estimate. |
+
+#### Semantic creative memory and retrieval
+
+The lexical graph links performer, franchise, genre, scenes and metric IDs. The advanced layer sends explicitly approved sampled frames to a configured vision endpoint; structured observations remain unreviewed until operator approval. Reviewed scene descriptions are embedded using a configured embedding API. Normalized cosine search retrieves up to ten distinct scene hits with their report IDs and contextual evidence. This is actual dense-vector retrieval plus evidence links, not a distributed GraphRAG database, automatic LLM legal reasoning or fully autonomous creative learning.
+
+#### Predictive intelligence
+
+The training path estimates the probability of reaching a specified views threshold within a fixed 1–90 day horizon, using only pre-release metadata features (duration, scene count, exposure, cut candidates and audio presence). It requires at least 100 distinct videos with authorized reports covering a consistent horizon; the chronological 60/20/20 train, calibration and test split must contain both target classes. A regularized logistic model is calibrated on the middle split and evaluated on held-out Brier score and reliability bins against a training-prevalence baseline. Inference is held when the candidate does not beat that baseline. No trained celebrity model, demonstrated commercial accuracy, prospective validation, causal predictor or revenue forecast is supplied.
+
+#### Creative refinement and experimentation
+
+1. Register a rights-cleared rendered version and import authorized metrics.
+2. Examine scene-level retention, aggregate feedback, quality checks and reviewed safety annotations.
+3. Approve a draft direction and preserve a hash of the evidence report.
+4. Explicitly authorize a new FFmpeg clip variant; recheck the input hash and rights, block unresolved holds, write a new private MP4 without overwriting the source.
+5. Register the revised video as a distinct revision. New generated scenes can be produced separately using existing authorized creative workflows; the intelligence module does not automatically invoke generation providers.
+6. Run a private controlled experiment with consented participants, stable pseudonymous randomized assignment, participant cap and one verified binary completion outcome per assignment. Delivery of the assigned video is manual.
+7. Compare completion differences and an approximate unadjusted 95% interval only when sample/completeness checks pass. No automatic rollout or claims of causal improvement from observational data.
+8. Review and approve the next brief, then repeat with new measured outcomes.
+
+The refinement path edits actual video bytes for a trimmed variant. It does not generate replacement scenes, rewrite models, autonomously optimize the runtime or publish externally.
+
+#### Platform reporting and portal
+
+- YouTube Analytics adapter: desktop OAuth read-only scope, raw aggregate and retention reports for an authorized video. Operator maps response columns and converts units; live channel access required.
+- Meta Graph adapter: configured Graph API version, authorized token, verified media ID and metric field list; raw response requires explicit normalization. No native Meta A/B traffic control.
+- Studio reporting: authorized aggregate import only; no Netflix private audience data or streaming telemetry connection.
+- Read-only authenticated local portal: loopback-bound HTTP, token-to-creator mapping, HTML dashboard and JSON report endpoints; ownership checks and no state-changing routes. No public multi-tenant celebrity SaaS, browser login or production identity service.
+
+### System design and data boundaries
+
+| Layer | Responsibility |
+|---|---|
+| Existing creative studio | Planning, specialist agents, media generation adapters, assembly, existing approvals and manual handoff. |
+| Rights/consent boundary | Verify permission and provenance outside the app; scope actor, asset, project, revision and external processing. |
+| Evidence storage | SQLite transactions and immutable IDs for registered videos, reports, annotations, semantic observations, embeddings, models, edits, trials, assignments and outcomes. |
+| Media inspection | Bounded local FFprobe/FFmpeg operations, optional external vision/embedding calls with explicit consent. Untrusted media requires sandboxing. |
+| Analysis | Deterministic statistics, reviewed annotation holds, graph retrieval and descriptive/predictive evaluation. |
+| Human-controlled actions | Review model observations, explicitly authorize private edits and experiments, independently approve distribution. |
+| Presentation | JSON reports, private HTML summaries, read-only local portal and linked architecture gallery. |
+
+### Run and validate
+
+From the repository root, use Python 3.10+ for these independent modules (the existing creative runtime may require a newer Python version), FFmpeg and FFprobe for local media analysis. Keep the ledger, tokens, client secrets, real videos and private data outside the checkout.
+
+```sh
+python video_intelligence.py --help
+python video_intelligence_advanced.py --help
+python video_intelligence.py --db /private/creative.db report --video VIDEO_ID --metric REPORT_ID
+python video_intelligence.py --db /private/creative.db dashboard-html --creator CREATOR_ID > /private/dashboard.html
+python video_intelligence_advanced.py --db /private/creative.db serve --port 8787
+python -m unittest discover -s tests -p 'test_video_intelligence*.py'
 ```
 
+For the portal configure VIDEO_PORTAL_TOKENS as a map of strong tokens to creator IDs. Configure VIDEO_OPENAI_API_KEY, VIDEO_VISION_MODEL and VIDEO_EMBED_MODEL only after confirming external processing permission and provider access; configure VIDEO_META_TOKEN and VIDEO_META_GRAPH_VERSION for authorized Meta reporting. Complete JSON fixture schemas, example commands, scope, limitations and review steps are in the linked runbooks and tests.
 
-## Celebrity Creative Intelligence and Video Analytics
+### Verification and production readiness
 
-![Video intelligence feedback architecture](docs/graphics/video-intelligence.svg)
+The committed baseline and advanced modules include regression tests for retention, feedback, duplicate periods, rights holds, experiment comparison, ownership scope, private trial assignment, model fitting and semantic evidence search. These use synthetic data and mocked media/provider paths where applicable. A committed test is not proof of a passing test run. Check GitHub Actions and run local tests before relying on the implementation.
 
-The [Video Intelligence module](docs/VIDEO_INTELLIGENCE.md) adds revision-bound video registration, sampled frame/audio quality analysis, authorized aggregate metrics, scene retention, anonymized feedback proxies, reviewed semantic annotations, controlled experiment analysis, lexical creative graph retrieval, historical completion baselines, revenue metrics, private dashboard and human-approved draft refinement. Facebook and Instagram Reels; normalize authorized output from the existing creator/meta.py insights adapter into the import schema. Muse transcription can support separately reviewed annotations. Run `python video_intelligence.py --help` and `python -m unittest discover -s tests -p test_video_intelligence.py`. This is a local operator workflow, not a deployed semantic video model, automatic creative optimizer or verified live platform integration. No private viewer profiling or automatic publishing.
+**Still required:** full video/audio semantic models, automatic rights-reviewed replacement-scene generation, native platform A/B traffic allocation, validated production forecasting, live provider acceptance tests, signed rights verification and revocation/deletion workflows, secure production identity and tenant isolation, media sandboxing, scaling and privacy controls. No independent production certification, actual celebrity agreement, direct Netflix integration, guaranteed monetization or automated payment is claimed.
 
-
-### Advanced video intelligence: semantic analysis, experiments and refinement
-
-The [advanced implementation and runbook](docs/ADVANCED_VIDEO_INTELLIGENCE.md) extends the shared analytics engine with opt-in sampled-frame vision model calls, dense semantic scene embeddings linked to performance evidence, a fixed-horizon logistic forecasting candidate with chronological calibration and holdout scoring, approved FFmpeg variant regeneration, private consented randomized assignments and verified outcomes, Meta insights retrieval, and an authenticated read-only local portal. Meta Reels and authorized social insights. Run `python video_intelligence_advanced.py --help` and `python -m unittest discover -s tests -p 'test_video_intelligence*.py'`. Provider credentials, actual consent, verified reports and external acceptance tests are required. Native platform-level A/B rollout, full multimodal video/audio understanding, automatic scene synthesis, public SaaS and real commercial integrations are not claimed. Forecasting requires historical data and independent validation.
-
-```mermaid
-flowchart LR
- A[Approved media] --> B[Sampled vision and embeddings]
- B --> C[Scene evidence graph]
- D[Authorized reports] --> C
- C --> E[Human-approved edit]
- E --> F[Private controlled experiment]
- F --> G[Measured outcomes]
- G --> C
-```
+For the rights and revenue workflow run `python commerce.py --help`; test with `python -m unittest discover -s tests -p test_commerce.py`.
