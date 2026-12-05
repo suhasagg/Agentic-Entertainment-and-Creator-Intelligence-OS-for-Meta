@@ -51,6 +51,7 @@ def filehash(p):
         for b in iter(lambda:f.read(1024*1024),b""):h.update(b)
     return h.hexdigest()
 def countries(xs):
+    if xs==["WORLDWIDE"]:return {"WORLDWIDE"}
     require(isinstance(xs,list) and 1<=len(xs)<=250 and all(isinstance(x,str) and re.fullmatch(r"[A-Z]{2}",x) for x in xs),"Country codes required")
     require(len(set(xs))==len(xs),"Duplicate country");return set(xs)
 def notes(x):
@@ -97,6 +98,8 @@ class Compliance:
     def all(self,c,k):
         return [json.loads(x[0]) for x in c.execute("SELECT body FROM compliance WHERE kind=? ORDER BY id",(k,))]
     def snapshot(self,d):
+        import time
+        d=dict(d,issued_ns=time.time_ns())
         ident(d["id"]);ident(d["reviewer"])
         required=source_rules(d["platform"],d["providers"])
         require(d.get("operator_verified_current_sources") is True,"Review actual current source policies")
@@ -190,16 +193,17 @@ class Compliance:
         for k,v in m["checks"].items():
             require(v["decision"]=="pass","Policy hold: "+k);sha(v["evidence_hash"]);notes(v["notes"])
         territories=countries(m["territories"])
+        if m["platform"]!="studio":require(territories=={"WORLDWIDE"},"Public social distribution requires worldwide rights; no geofencing")
         require(today()<=date(m["end"]) and date(m["start"])<=today(),"Release outside window")
         hashes={m["video_hash"]};kinds=set()
         require(isinstance(m["grants"],list) and 1<=len(m["grants"])<=500 and len(set(m["grants"]))==len(m["grants"]),"Complete unique asset grants required")
         for id in m["grants"]:
             g=self.get(c,"grant",id)
             require(not any(x["id"]==id for x in self.all(c,"revocation")),"Grant revoked: "+id)
-            require(g["creator"]==m["creator"] and m["platform"] in g["platforms"] and territories<=set(g["territories"]),"Grant scope mismatch")
+            require(g["creator"]==m["creator"] and m["platform"] in g["platforms"] and (set(g["territories"])=={"WORLDWIDE"} or territories<=set(g["territories"])),"Grant scope mismatch")
             require(date(g["start"])<=date(m["start"]) and date(g["end"])>=date(m["end"]),"Grant term mismatch")
             hashes.add(g["asset_hash"]);kinds.add(g["kind"])
-        require(m["video_hash"] in {self.get(c,"grant",i)["asset_hash"] for i in m["grants"]},"Final video grant missing")
+        require(any(g["asset_hash"]==m["video_hash"] and g["kind"]=="video" for g in (self.get(c,"grant",i) for i in m["grants"])),"Final video grant missing")
         require("video" in kinds,"Final video rights required")
         for k,flag in (("likeness","real_likeness"),("voice","replicated_voice"),("trademark","brand_use"),("music_composition","music"),("sound_recording","music")):
             if m[flag]:require(k in kinds,"Missing "+k+" rights")
@@ -227,13 +231,15 @@ class Compliance:
         with self.tx() as c:
             self._validate(c,m)
             return self.put(c,"release",d["id"],dict(m,review_hash=digest(m)))
-    def gate(self,release,path,manifest_hash,platform,channel,creator,synthetic=None,made_for_kids=None):
+    def gate(self,release,path,manifest_hash,platform,channel,creator,synthetic=None,made_for_kids=None,territories=None,window=None):
         with self.tx() as c:
             m=self.get(c,"release",release)
             require(m["video_hash"]==filehash(path) and m["release_hash"]==manifest_hash,"Exact media or release manifest changed")
             require((m["platform"],m["channel"],m["creator"])==(platform,channel,creator),"Release scope mismatch")
             if synthetic is not None:require(m["synthetic"]==synthetic,"AI disclosure mismatch")
             if made_for_kids is not None:require(m["made_for_kids"]==made_for_kids,"Audience declaration mismatch")
+            if territories is not None:require(set(m["territories"])==set(territories),"Territorial review mismatch")
+            if window is not None:require([m["start"],m["end"]]==list(window),"Distribution window mismatch")
             self._validate(c,m)
             return {"status":"operator_gate_pass_not_platform_approval","review_hash":m["review_hash"],"paid_promotion":m["paid_promotion"]}
     def graph(self):
@@ -253,7 +259,7 @@ class Compliance:
 def require_commercial_gate(release,path,manifest_hash,platform,channel,creator,synthetic=None,made_for_kids=None):
     db=os.getenv("CINEVERSE_COMPLIANCE_DB","")
     require(bool(db),"Configure CINEVERSE_COMPLIANCE_DB and obtain current compliance approval before commercial release")
-    return Compliance(db).gate(release,path,manifest_hash,platform,channel,creator,synthetic,made_for_kids)
+    return Compliance(db).gate(release,path,manifest_hash,platform,channel,creator,synthetic,made_for_kids,territories,window)
 
 def main():
     import time
