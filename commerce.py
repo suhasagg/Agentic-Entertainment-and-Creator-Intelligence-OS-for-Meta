@@ -196,6 +196,10 @@ class Commerce:
 
     def youtube_upload(self, release, video, client_secrets, confirm):
         require(confirm is True, "Explicit public upload confirmation required")
+        from compliance import require_commercial_gate
+        with self.tx() as c:
+            m = self._checked(c, release, video)
+            require_commercial_gate(release, video, m["review_hash"], "youtube", m["channel"], m["creator"], m["synthetic"], m["made_for_kids"])
         from google_auth_oauthlib.flow import InstalledAppFlow
         from googleapiclient.discovery import build
         from googleapiclient.http import MediaFileUpload
@@ -208,13 +212,15 @@ class Commerce:
         with self.tx() as c:
             m = self._checked(c, release, video)
             require(m["platform"] == "youtube" and any(x["id"] == m["channel"] for x in channels), "Authorized channel mismatch")
+            policy = require_commercial_gate(release, video, m["review_hash"], "youtube", m["channel"], m["creator"], m["synthetic"], m["made_for_kids"])
             require(not self._exists(c, "attempt", release) and not self._exists(c, "publication", release), "Existing attempt; reconcile manually")
             self._put(c, "attempt", release, {"id": release, "state": "pending_or_unknown", "review_hash": m["review_hash"]})
         # Never automatically restart an ambiguous upload.
         body = {"snippet": {"title": m["title"], "description": m["description"] + ("\n\n" + m["disclosure"] if m["disclosure"] else "")},
                 "status": {"privacyStatus": "public", "containsSyntheticMedia": m["synthetic"], "selfDeclaredMadeForKids": m["made_for_kids"]}}
         require(m["video_sha256"] == file_hash(video), "Reviewed video changed before upload")
-        req = service.videos().insert(part="snippet,status", body=body, media_body=MediaFileUpload(str(video), chunksize=8*1024*1024, resumable=True))
+        body["paidProductPlacementDetails"] = {"hasPaidProductPlacement": policy["paid_promotion"]}
+        req = service.videos().insert(part="snippet,status,paidProductPlacementDetails", body=body, media_body=MediaFileUpload(str(video), chunksize=8*1024*1024, resumable=True))
         result = None
         while result is None:
             _, result = req.next_chunk(num_retries=0)
