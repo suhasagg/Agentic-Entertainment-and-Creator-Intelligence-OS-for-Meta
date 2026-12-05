@@ -1,7 +1,5 @@
 # Agentic Entertainment and Creator Intelligence OS for Meta
 
-> **README rendering:** Selected repository-hosted static SVG diagrams render inline. Other screenshots and architecture figures are provided as direct links, so opening this page does not load the entire gallery. Workflow source blocks use plain text instead of dynamic Mermaid rendering.
-
 **Independent engineering project · Hierarchical LangGraph · Five entertainment domains · 25 creative specialists · Four evaluator agents · Six persistent memory layers · Governed media production**
 
 An agentic creative operating system inspired by CineVerse, designed around the Meta creator ecosystem. It transforms user-supplied original or licensed story concepts into cinematic plans, optional generated media, collaborative private premieres and review-controlled social distribution.
@@ -30,7 +28,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Personalized AI Cinema
 
-[Personalized AI Cinema](docs/graphics/03-personalized-cinema.svg)
+![Personalized AI Cinema](docs/graphics/03-personalized-cinema.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -42,7 +40,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Autonomous AI Film Studio
 
-[Autonomous AI Film Studio](docs/graphics/04-film-studio.svg)
+![Autonomous AI Film Studio](docs/graphics/04-film-studio.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -54,7 +52,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Social AI Cinema
 
-[Social AI Cinema](docs/graphics/05-social-cinema.svg)
+![Social AI Cinema](docs/graphics/05-social-cinema.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -66,7 +64,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Agentic Reels Universe
 
-[Agentic Reels Universe](docs/graphics/06-reels-universe.svg)
+![Agentic Reels Universe](docs/graphics/06-reels-universe.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -78,7 +76,7 @@ Each domain has a separately compiled LangGraph child graph and five registered 
 
 ### Nostalgia Cinema
 
-[Nostalgia Cinema](docs/graphics/07-nostalgia.svg)
+![Nostalgia Cinema](docs/graphics/07-nostalgia.svg)
 
 | Specialist | Responsibility | Scoped tool |
 |---|---|---|
@@ -113,7 +111,7 @@ The director is a separate model synthesis stage. It receives the structured spe
 
 In addition to the 25 creative and four evaluator roles, the master supervisor, director, repair stage and four typed execution services have separate responsibilities. The execution services are deterministic, not autonomous LLM agents.
 
-[Execution agents](docs/graphics/16-execution-agents.svg)
+![Execution agents](docs/graphics/16-execution-agents.svg)
 
 | Component | Responsibility | Boundary |
 |---|---|---|
@@ -127,11 +125,11 @@ In addition to the 25 creative and four evaluator roles, the master supervisor, 
 
 ## Tool calling and evaluation
 
-[Tool contract](docs/graphics/14-agent-tools.svg)
+![Tool contract](docs/graphics/14-agent-tools.svg)
 
 A role advertises only one read-only context function (`brief`, `rights`, `preferences`, `memory`, or `format`). The model can request at most one tool invocation; its exact name and empty argument object are validated. Results come from the current project state, not caller-supplied IDs. The final model response must match the typed schema. Malformed output or provider failure returns labeled local guidance. Neither specialists nor evaluators can invoke shell commands, arbitrary network URLs, publish APIs or paid media generation.
 
-[Evaluation and replanning](docs/graphics/15-evaluation-replanning.svg)
+![Evaluation and replanning](docs/graphics/15-evaluation-replanning.svg)
 
 | Evaluator | What it examines | Behavior |
 |---|---|---|
@@ -145,7 +143,7 @@ Model scores below 75, or reported safety issues, trigger targeted rework. The s
 
 ## Persistent memory
 
-[Six memory layers](docs/graphics/10-memory-social-data.svg)
+![Six memory layers](docs/graphics/10-memory-social-data.svg)
 
 | Layer | Stored content | Use |
 |---|---|---|
@@ -160,7 +158,7 @@ Memory records are keyed by project, layer and revision and written in the same 
 
 ## Production and editing
 
-[Media jobs](docs/graphics/13-media-jobs.svg)
+![Media jobs](docs/graphics/13-media-jobs.svg)
 
 The application can run without external credentials using local Pillow/FFmpeg storyboard rendering, with private authorized stills. For real generated media, configure the Replicate adapter with pinned image, video, voice and music model versions and operator-verified input contracts. Each per-scene generation job requires explicit user confirmation and is disabled by default. The worker records a durable intent, submits one provider prediction, saves its ID and polls for completion. Output downloads are restricted to provider delivery hosts and bounded in size. Files are normalized locally, stored privately and accessible only to the project owner.
 
@@ -177,35 +175,35 @@ Assembly chooses a generated video or image when present, otherwise an authorize
 
 ## Human approval
 
-[Checkpoint review](docs/graphics/12-checkpoint-review.svg)
+![Checkpoint review](docs/graphics/12-checkpoint-review.svg)
 
 The review graph is a separate, persisted native LangGraph workflow. `POST /review` prepares a thread scoped to project and revision. The graph calls `interrupt()` with the render identifier and review requirements. The owner reviews the actual MP4 and explicitly confirms rights and distribution. `POST /approve` verifies the current revision and resumes via `Command(resume=...)`. A completed checkpoint can be reread if the application transaction needs recovery. Approval is persisted on the current revision; a new revision clears the render, approval and export links. Publishing is always a separate confirmed action.
 
 ## Native Meta Muse integration (December 2026)
 
-[Muse model routing](docs/graphics/17-muse-routing.svg)
+![Muse model routing](docs/graphics/17-muse-routing.svg)
 
 The optional hosted Muse provider routes director and remix synthesis to **Muse Wonder 1.0**, narrative-heavy specialists and all four evaluators to **Muse Spark 1.3**, and repeatable specialist tasks to **Muse Ember 1.0** (released November 9, 2026). The deterministic supervisor still selects the user-requested domain. The model client uses the official Model API endpoint, scoped tools, role-specific reasoning effort, typed validation and actual model provenance.
 
-[Muse media](docs/graphics/18-muse-media.svg)
+![Muse media](docs/graphics/18-muse-media.svg)
 
 Muse Image 1.0 generates private scene images through the durable job queue. Muse Voice Transcribe 1.0 produces turn-timed captions from a current render's audio. SAM 3.1 returns segmentation geometry for an authorized project image. All media features require explicit opt-in and owner confirmation. Existing video, speech synthesis and music generation continue through the separate provider adapters.
 
-[Meta connector](docs/graphics/19-meta-ai-connector.svg)
+![Meta connector](docs/graphics/19-meta-ai-connector.svg)
 
 An MCP Streamable HTTP connector candidate exposes scoped project, production, analytics and creative-space summaries, plus a draft-only brief tool. It uses an external OAuth authorization server and explicit account mapping. It has not been registered or approved by Meta. No tool can publish, spend, approve or attest rights.
 
-[Vibes workflow](docs/graphics/20-vibes-workflow.svg)
+![Vibes workflow](docs/graphics/20-vibes-workflow.svg)
 
 Vibes support is a continuity-aware remix draft and approved video/metadata handoff, not native API posting. The user must import manually if supported. Muse Spaces-inspired workspace summaries are available through MCP; native Spaces and private Active Memory/Focus access are not claimed.
 
-[Muse workspace](docs/graphics/21-muse-spaces-memory.svg)
+![Muse workspace](docs/graphics/21-muse-spaces-memory.svg)
 
 Configure `LLM_PROVIDER=muse` and `MODEL_API_KEY`; keep `MUSE_MEDIA_LIVE=0` until provider permission and cost are verified. Wonder Full is Muse Code-only, not a Model API target. Spark Open and Glimmer need separately hosted inference. See [full Meta Muse integration guide](docs/META_MUSE.md) for sources, model contracts, setup, security and access limitations.
 
 ## Meta integration
 
-[Meta publishing](docs/graphics/09-meta-publishing.svg)
+![Meta publishing](docs/graphics/09-meta-publishing.svg)
 
 | Surface | Implemented integration | Required validation |
 |---|---|---|
@@ -221,11 +219,11 @@ Meta tokens are server configured; a single designated publisher may invoke live
 
 ## System design and reliability
 
-[Governance](docs/graphics/08-governance.svg)
+![Governance](docs/graphics/08-governance.svg)
 
 The API enforces owner versus member permissions. The model only receives scoped textual inputs; paid media and publishing are never direct model tools. SQLite WAL is the default local datastore. PostgreSQL can store application records using fixed parameterized SQL and a global advisory transaction lock, while a separate LangGraph PostgreSQL checkpointer persists approval state. Redis AOF + RQ provide durable queue delivery for media and render workers. SQL is the authoritative job ledger; duplicate submissions reuse the existing row. A stale revision does not attach artifacts to a newer project.
 
-[Deployment](docs/graphics/11-deployment.svg)
+![Deployment](docs/graphics/11-deployment.svg)
 
 The durable stack is a private single-host reference. App media uses a shared filesystem volume rather than distributed object storage. Planning and live publishing remain synchronous; render and paid media jobs can use workers. A crash between SQL intent and Redis enqueue can leave a queued or dispatch-unknown row, and a crash during provider submission can leave a running job. There is no automatic recovery of ambiguous paid effects: an operator must reconcile the job and provider IDs. This favors duplicate prevention over at-least-once execution. PostgreSQL write serialization favors correctness over high throughput and must be refined for large-scale multi-tenant deployment.
 
@@ -312,6 +310,8 @@ See [Commercial Creator Studio](docs/COMMERCIAL_STUDIO.md) and [implementation](
 The local database is trusted-operator storage. A signed document hash is not proof of authenticity or legal rights. Use only original or properly licensed assets; no deceptive endorsements. Revocation blocks subsequent release actions, but existing external posts require separate removal. Platform approval, regulatory compliance, tax, refund, dispute and payment infrastructure are external requirements.
 
 ### Video intelligence and celebrity creative analytics
+
+![Video intelligence feedback architecture](docs/graphics/video-intelligence.svg)
 
 See [baseline implementation](video_intelligence.py), [video intelligence architecture](docs/VIDEO_INTELLIGENCE.md), [advanced implementation](video_intelligence_advanced.py) and [advanced runbook](docs/ADVANCED_VIDEO_INTELLIGENCE.md).
 
