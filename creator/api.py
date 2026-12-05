@@ -189,10 +189,27 @@ def approve(p:str,b:Approval,user:User):
         audit(c,p,user,"approved",{"revision":b.revision})
         return view(project(c,p,user))
 
+def meta_release_manifest(p,revision,platform,account,user,caption):
+    from compliance import digest
+    return {"id":"meta-"+p+"-"+str(revision)+"-"+platform,
+            "release_hash":digest({"project":p,"revision":revision,"platform":platform,"channel":account,"creator":user,"caption":caption}),
+            "platform":platform,"channel":account,"creator":user}
+
+@app.get("/api/projects/{p}/compliance-manifest/{platform}")
+def compliance_manifest(p:str,platform:str,user:User):
+    if platform not in {"instagram","facebook"} or user!=os.getenv("META_PUBLISHER"):raise HTTPException(403,"Configured publisher required")
+    try: account,_,_=meta.config(platform)
+    except meta.MetaError as e:raise HTTPException(409,str(e))
+    with db() as c:
+        q=project(c,p,user,True)
+        if q["approved"]!=q["revision"] or not q["render"]:raise HTTPException(409,"Current approved render required")
+        caption=load(q["result"])["plan"]["caption"]+" | AI-assisted creative production"
+        return meta_release_manifest(p,q["revision"],platform,account,user,caption)
+
 @app.post("/api/projects/{p}/publish")
 def publish(p:str,b:Publish,user:User):
     if not b.confirm or user!=os.getenv("META_PUBLISHER"): raise HTTPException(403,"Configured publisher confirmation required")
-    try: meta.config(b.platform)
+    try: account,_,_=meta.config(b.platform)
     except meta.MetaError as e: raise HTTPException(409,str(e))
     base=os.getenv("PUBLIC_BASE_URL","").rstrip("/")
     parsed=urlsplit(base)
@@ -202,6 +219,13 @@ def publish(p:str,b:Publish,user:User):
         if q["revision"]!=b.revision or q["approved"]!=b.revision or not q["render"]: raise HTTPException(409,"Current rendered revision must be approved")
         old=c.execute("SELECT state,external FROM publish WHERE project=? AND revision=? AND platform=?",(p,b.revision,b.platform)).fetchone()
         if old: return dict(old)
+        caption=load(q["result"])["plan"]["caption"]+" | AI-assisted creative production"
+        manifest=meta_release_manifest(p,b.revision,b.platform,account,user,caption)
+        from compliance import require_commercial_gate
+        try:
+            clearance=require_commercial_gate(manifest["id"],ROOT/"renders"/q["render"],manifest["release_hash"],b.platform,account,user)
+            if clearance["synthetic"] or clearance["paid_promotion"]:raise ValueError("Use manual native disclosure and approved publishing tools")
+        except (ValueError,OSError,KeyError,TypeError) as e:raise HTTPException(409,"Compliance release held: "+str(e))
         token=secrets.token_urlsafe(32)
         c.execute("INSERT INTO exports VALUES(?,?,?,?)",(token,p,b.revision,now()+3600))
         c.execute("INSERT INTO publish VALUES(?,?,?,?,NULL,NULL)",(p,b.revision,b.platform,"started"))
